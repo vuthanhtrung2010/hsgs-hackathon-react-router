@@ -102,17 +102,6 @@ export default function LeaderboardView({
     () => sortLeaderboardUsers(users, sortField, sortOrder),
     [users, sortField, sortOrder],
   );
-  // Rank remains tied to rating even when the visible rows are sorted another way.
-  const ranks = useMemo(
-    () =>
-      new Map(
-        sortLeaderboardUsers(users, "rating", "desc").map((user, index) => [
-          user.id,
-          index + 1,
-        ]),
-      ),
-    [users],
-  );
   const quizzesCompleted = users.reduce(
     (total, user) => total + (user.course?.quizzesCompleted ?? 0),
     0,
@@ -156,11 +145,11 @@ export default function LeaderboardView({
       />
     );
   };
-  const rank = (user: LeaderboardUser) => {
-    const position = ranks.get(user.id);
+  const rank = (index: number) => {
+    const position = startIndex + index + 1;
     return (
       <span
-        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-medium tabular-nums ${position === 1 ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : position && position <= 3 ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}
+        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-medium tabular-nums ${position === 1 ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : position <= 3 ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}
         aria-label={`Rank ${position}`}
       >
         {position === 1 ? (
@@ -297,7 +286,7 @@ export default function LeaderboardView({
               <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full table-fixed text-sm">
                   <caption className="sr-only">
-                    Student standings. Rank is based on rating.
+                    Student standings. Rank follows the current sort order.
                   </caption>
                   <thead>
                     <tr className="border-b border-border bg-muted/50">
@@ -333,13 +322,13 @@ export default function LeaderboardView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {currentUsers.map((user) => (
+                    {currentUsers.map((user, index) => (
                       <tr
                         key={user.id}
                         data-student-id={user.id}
                         className="transition-colors hover:bg-secondary"
                       >
-                        <td className="px-4 py-3 text-center">{rank(user)}</td>
+                        <td className="px-4 py-3 text-center">{rank(index)}</td>
                         <td className="px-4 py-3">{student(user)}</td>
                         <td className="px-4 py-3 font-medium">
                           {rating(user)}
@@ -363,13 +352,13 @@ export default function LeaderboardView({
                 className="divide-y divide-border sm:hidden"
                 aria-label="Student standings"
               >
-                {currentUsers.map((user) => (
+                {currentUsers.map((user, index) => (
                   <li
                     key={user.id}
                     data-student-id={user.id}
                     className="flex items-start gap-2 px-3 py-3"
                   >
-                    {rank(user)}
+                    {rank(index)}
                     <div className="min-w-0 flex-1">
                       {student(user)}
                       <p className="mt-1 text-xs text-muted-foreground">
