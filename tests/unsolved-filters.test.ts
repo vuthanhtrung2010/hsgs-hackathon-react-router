@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   defaultUnsolvedFilters,
   filterUnsolvedExercises,
+  matchesTopics,
 } from "../app/lib/unsolved-filters";
 
 const exercises = [
@@ -47,9 +48,25 @@ test("filters by course", () => {
   expect(matches({ course: "B" })).toEqual(["201"]);
 });
 
-test("filters by topics (matches any selected topic)", () => {
+test("filters by topics (matches any selected topic by default)", () => {
   expect(matches({ topics: ["Algebra"] })).toEqual(["102"]);
   expect(matches({ topics: ["Geometry", "Reading"] })).toEqual(["101", "201"]);
+});
+
+test("filters by topics with AND mode (matches all selected topics)", () => {
+  expect(
+    matches({ topics: ["Math", "Geometry"], topicMode: "all" }),
+  ).toEqual(["101"]);
+  expect(
+    matches({ topics: ["Math", "Reading"], topicMode: "all" }),
+  ).toEqual([]);
+  expect(matches({ topics: ["Math"], topicMode: "all" })).toEqual([
+    "101",
+    "102",
+  ]);
+  expect(matchesTopics(["A", "B"], ["A", "B"], "all")).toBe(true);
+  expect(matchesTopics(["A"], ["A", "B"], "all")).toBe(false);
+  expect(matchesTopics(["A"], [], "all")).toBe(true);
 });
 
 test("combines query, course, and topics", () => {

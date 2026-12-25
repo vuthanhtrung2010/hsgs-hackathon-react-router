@@ -392,9 +392,53 @@ function UnsolvedExercisesView({
                               </CommandGroup>
                             </CommandList>
                           </Command>
-                          <p className="border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
-                            Matches any selected topic.
-                          </p>
+                          <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
+                            <span>
+                              {filters.topicMode === "all"
+                                ? "Matches all selected topics."
+                                : "Matches any selected topic."}
+                            </span>
+                            <div
+                              role="group"
+                              aria-label="Topic match mode"
+                              className="inline-flex shrink-0 rounded-md border border-border bg-muted/50 p-0.5"
+                            >
+                              <button
+                                type="button"
+                                aria-pressed={filters.topicMode === "any"}
+                                onClick={() =>
+                                  setFilters((prev) => ({
+                                    ...prev,
+                                    topicMode: "any",
+                                  }))
+                                }
+                                className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                                  filters.topicMode === "any"
+                                    ? "bg-background text-foreground shadow-xs"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                              >
+                                OR
+                              </button>
+                              <button
+                                type="button"
+                                aria-pressed={filters.topicMode === "all"}
+                                onClick={() =>
+                                  setFilters((prev) => ({
+                                    ...prev,
+                                    topicMode: "all",
+                                  }))
+                                }
+                                className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                                  filters.topicMode === "all"
+                                    ? "bg-background text-foreground shadow-xs"
+                                    : "text-muted-foreground hover:text-foreground"
+                                }`}
+                              >
+                                AND
+                              </button>
+                            </div>
+                          </div>
                         </PopoverContent>
                       </Popover>
                     </div>
@@ -404,6 +448,40 @@ function UnsolvedExercisesView({
 
               {filters.topics.length > 0 && (
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+                  <div
+                    role="group"
+                    aria-label="Topic match mode"
+                    className="inline-flex shrink-0 rounded-full border border-border bg-muted/50 p-0.5"
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={filters.topicMode === "any"}
+                      onClick={() =>
+                        setFilters((prev) => ({ ...prev, topicMode: "any" }))
+                      }
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                        filters.topicMode === "any"
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      Any (OR)
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={filters.topicMode === "all"}
+                      onClick={() =>
+                        setFilters((prev) => ({ ...prev, topicMode: "all" }))
+                      }
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                        filters.topicMode === "all"
+                          ? "bg-background text-foreground shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      All (AND)
+                    </button>
+                  </div>
                   {filters.topics.map((topic) => (
                     <button
                       key={topic}

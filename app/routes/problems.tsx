@@ -31,6 +31,7 @@ import {
   CommandItem,
 } from "~/components/ui/command";
 import { type Problem } from "~/lib/server-actions/problems";
+import { matchesTopics, type TopicMatchMode } from "~/lib/unsolved-filters";
 import RatingDisplay from "~/components/RatingDisplay";
 import CourseSelector from "~/components/CourseSelector";
 import "~/styles/rating.css";
@@ -98,6 +99,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
   const [selectedProblemTypes, setSelectedProblemTypes] = useState<string[]>(
     [],
   );
+  const [topicMatchMode, setTopicMatchMode] = useState<TopicMatchMode>("any");
 
   // Initialize with first course from loader
   useEffect(() => {
@@ -205,7 +207,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
     // Filter by problem types
     if (selectedProblemTypes.length > 0) {
       filtered = filtered.filter((problem) =>
-        problem.type.some((type) => selectedProblemTypes.includes(type)),
+        matchesTopics(problem.type, selectedProblemTypes, topicMatchMode),
       );
     }
 
@@ -217,6 +219,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
     sortOrder,
     selectedCourseId,
     selectedProblemTypes,
+    topicMatchMode,
     sortProblems,
   ]);
 
@@ -226,6 +229,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
     searchTerm,
     selectedCourseId,
     selectedProblemTypes,
+    topicMatchMode,
     sortField,
     sortOrder,
   ]);
@@ -243,6 +247,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
   const resetFilters = () => {
     setSearchTerm("");
     setSelectedProblemTypes([]);
+    setTopicMatchMode("any");
     setSelectedCourseId("all");
   };
 
@@ -388,9 +393,43 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                       </CommandGroup>
                     </CommandList>
                   </Command>
-                  <p className="border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
-                    Matches any selected topic.
-                  </p>
+                  <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
+                    <span>
+                      {topicMatchMode === "all"
+                        ? "Matches all selected topics."
+                        : "Matches any selected topic."}
+                    </span>
+                    <div
+                      role="group"
+                      aria-label="Topic match mode"
+                      className="inline-flex shrink-0 rounded-md border border-border bg-muted/50 p-0.5"
+                    >
+                      <button
+                        type="button"
+                        aria-pressed={topicMatchMode === "any"}
+                        onClick={() => setTopicMatchMode("any")}
+                        className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                          topicMatchMode === "any"
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        OR
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={topicMatchMode === "all"}
+                        onClick={() => setTopicMatchMode("all")}
+                        className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                          topicMatchMode === "all"
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        AND
+                      </button>
+                    </div>
+                  </div>
                 </PopoverContent>
               </Popover>
             </div>
@@ -398,6 +437,36 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
         </div>
         {selectedProblemTypes.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+            <div
+              role="group"
+              aria-label="Topic match mode"
+              className="inline-flex shrink-0 rounded-full border border-border bg-muted/50 p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={topicMatchMode === "any"}
+                onClick={() => setTopicMatchMode("any")}
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                  topicMatchMode === "any"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Any (OR)
+              </button>
+              <button
+                type="button"
+                aria-pressed={topicMatchMode === "all"}
+                onClick={() => setTopicMatchMode("all")}
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                  topicMatchMode === "all"
+                    ? "bg-background text-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                All (AND)
+              </button>
+            </div>
             {selectedProblemTypes.map((type) => (
               <button
                 key={type}
