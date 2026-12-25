@@ -30,12 +30,11 @@ export default function RatingChart({
 
       try {
         // Dynamic imports to avoid SSR issues
-        const [chartModule, reactChartModule, zoomModule, annotationModule] =
+        const [chartModule, reactChartModule, zoomModule] =
           await Promise.all([
             import("chart.js"),
             import("react-chartjs-2"),
             import("chartjs-plugin-zoom"),
-            import("chartjs-plugin-annotation"),
           ]);
 
         // @ts-expect-error no types for date-fns adapter
@@ -65,7 +64,6 @@ export default function RatingChart({
           Legend,
           Filler,
           zoomModule.default,
-          annotationModule.default,
         );
 
         // Set theme-based defaults
@@ -215,7 +213,7 @@ export default function RatingChart({
   }
 
   return (
-    <div className="w-full h-[300px]">
+    <div className="relative w-full min-w-0 h-[300px]">
       <ChartComponent
         ratingChanges={ratingChanges}
         minRating={minRating}

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   RadarChart,
   PolarGrid,
@@ -54,6 +55,12 @@ export default function ClusterRadarChart({
   userName,
   thresholds,
 }: ClusterRadarChartProps) {
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   // Check if clusters is empty or null
   const hasSkillsData = clusters && Object.keys(clusters).length > 0;
 
@@ -99,7 +106,7 @@ export default function ClusterRadarChart({
   }
 
   return (
-    <div className="bg-card border rounded-lg p-6">
+    <div className="bg-card border rounded-lg p-6 min-w-0">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-semibold">Skills Analysis</h2>
         <div className="text-sm text-muted-foreground">
@@ -112,37 +119,47 @@ export default function ClusterRadarChart({
         </div>
       </div>
 
-      <div className="w-full h-[400px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <RadarChart
-            data={radarData}
-            margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
+      <div className="w-full min-w-0 h-[400px]">
+        {isMounted ? (
+          <ResponsiveContainer
+            width="100%"
+            height={400}
+            minWidth={0}
           >
-            <PolarGrid className="opacity-30" radialLines={true} />
-            <PolarAngleAxis
-              dataKey="subject"
-              tick={{ fontSize: 11 }}
-              className="text-muted-foreground"
-            />
-            <PolarRadiusAxis
-              angle={90}
-              domain={[1000, 2400]}
-              tick={{ fontSize: 10 }}
-              className="text-muted-foreground opacity-70"
-              tickCount={4}
-            />
-            <Radar
-              name={userName}
-              dataKey="rating"
-              stroke="#eab308"
-              fill="#eab308"
-              fillOpacity={0.2}
-              strokeWidth={2}
-              dot={{ fill: "#eab308", strokeWidth: 2, r: 4 }}
-            />
-            <Tooltip content={<CustomTooltip thresholds={thresholds} />} />
-          </RadarChart>
-        </ResponsiveContainer>
+            <RadarChart
+              data={radarData}
+              margin={{ top: 20, right: 20, bottom: 20, left: 20 }}
+            >
+              <PolarGrid className="opacity-30" radialLines={true} />
+              <PolarAngleAxis
+                dataKey="subject"
+                tick={{ fontSize: 11 }}
+                className="text-muted-foreground"
+              />
+              <PolarRadiusAxis
+                angle={90}
+                domain={[1000, 2400]}
+                tick={{ fontSize: 10 }}
+                className="text-muted-foreground opacity-70"
+                tickCount={4}
+              />
+              <Radar
+                name={userName}
+                dataKey="rating"
+                stroke="#eab308"
+                fill="#eab308"
+                fillOpacity={0.2}
+                strokeWidth={2}
+                dot={{ fill: "#eab308", strokeWidth: 2, r: 4 }}
+              />
+              <Tooltip content={<CustomTooltip thresholds={thresholds} />} />
+            </RadarChart>
+          </ResponsiveContainer>
+        ) : (
+          <div className="w-full h-full flex items-center justify-center rounded-md bg-muted/20">
+            <p className="text-sm text-muted-foreground">Loading chart...</p>
+          </div>
+        )}
       </div>
 
       {/* Skills breakdown */}

@@ -147,7 +147,7 @@ export default function UserPage({ userRank }: UserPageProps) {
 
   return (
     <main className="max-w-6xl mx-auto py-8 px-4">
-      <div className="user-profile grid md:grid-cols-[250px_1fr] gap-8">
+      <div className="user-profile grid md:grid-cols-[250px_minmax(0,1fr)] gap-8">
         {/* Sidebar */}
         <aside className="user-sidebar">
           <div className="mb-6 flex flex-col items-center">
@@ -228,7 +228,7 @@ export default function UserPage({ userRank }: UserPageProps) {
         </aside>
 
         {/* Main content */}
-        <div className="user-content">
+        <div className="user-content min-w-0">
           <div className="mb-6">
             <UserProfileTabs userId={userData.id} activeTab="profile" />
           </div>
@@ -247,7 +247,7 @@ export default function UserPage({ userRank }: UserPageProps) {
           {currentCourse && (
             <>
               {/* IELTS Skills & Recommendations */}
-              <div className="grid lg:grid-cols-[2fr_1fr] gap-6 mb-6">
+              <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-6 mb-6">
                 <ClusterRadarChart
                   clusters={currentCourse.clusters}
                   userName={userData.name}
@@ -260,13 +260,13 @@ export default function UserPage({ userRank }: UserPageProps) {
               </div>
 
               {/* Rating History */}
-              <div className="bg-card border rounded-lg p-6 mb-6">
+              <div className="bg-card border rounded-lg p-6 mb-6 min-w-0">
                 <h2 className="text-xl font-semibold mb-4">
                   Rating History - {currentCourse.courseName}
                 </h2>
                 {currentCourse.ratingChanges &&
                 currentCourse.ratingChanges.length > 0 ? (
-                  <div className="w-full">
+                  <div className="w-full min-w-0">
                     <RatingChart
                       ratingChanges={currentCourse.ratingChanges}
                       minRating={currentCourse.minRating}
