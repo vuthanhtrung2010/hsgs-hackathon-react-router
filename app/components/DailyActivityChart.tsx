@@ -129,13 +129,44 @@ export default function DailyActivityChart({
           borderWidth: chartView === "line" ? 2 : 0,
           fill: chartView === "line",
           tension: 0.3,
-          pointRadius: activity.points.length > 45 ? 0 : 3,
-          pointHoverRadius: 5,
+          pointRadius: activity.points.map((p) =>
+            chartView === "line" && activity.peakDay?.date === p.date
+              ? 6
+              : activity.points.length > 45
+                ? 0
+                : 3,
+          ),
+          pointHoverRadius: activity.points.map((p) =>
+            chartView === "line" && activity.peakDay?.date === p.date ? 8 : 5,
+          ),
+          pointBackgroundColor: activity.points.map((p) =>
+            chartView === "line" && activity.peakDay?.date === p.date
+              ? "#ef4444"
+              : accentColor,
+          ),
+          pointBorderColor: activity.points.map((p) =>
+            chartView === "line" && activity.peakDay?.date === p.date
+              ? isDark
+                ? "#1f2937"
+                : "#ffffff"
+              : accentColor,
+          ),
+          pointBorderWidth: activity.points.map((p) =>
+            chartView === "line" && activity.peakDay?.date === p.date ? 2 : 1,
+          ),
           maxBarThickness: 28,
         },
       ],
     }),
-    [labels, activity.points, accentColor, accentFill, chartView],
+    [
+      labels,
+      activity.points,
+      activity.peakDay,
+      accentColor,
+      accentFill,
+      chartView,
+      isDark,
+    ],
   );
 
   const options = useMemo(
@@ -191,13 +222,16 @@ export default function DailyActivityChart({
             },
             label: (item: any) => {
               const count = item.parsed.y ?? 0;
-              return `${count} ${count === 1 ? "quiz" : "quizzes"} completed`;
+              const point = activity.points[item.dataIndex];
+              const isPeak =
+                point && activity.peakDay?.date === point.date && count > 0;
+              return `${count} ${count === 1 ? "quiz" : "quizzes"} completed${isPeak ? " (Peak day)" : ""}`;
             },
           },
         },
       },
     }),
-    [isDark, activity.points],
+    [isDark, activity.points, activity.peakDay],
   );
 
   const ChartComponent =
@@ -276,7 +310,7 @@ export default function DailyActivityChart({
       </div>
 
       {/* Summary stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
         <div className="rounded-lg bg-muted/40 px-3 py-2">
           <div className="text-xs text-muted-foreground">Quizzes</div>
           <div className="text-lg font-semibold tabular-nums">
@@ -299,13 +333,35 @@ export default function DailyActivityChart({
           </div>
         </div>
         <div className="rounded-lg bg-muted/40 px-3 py-2">
-          <div className="text-xs text-muted-foreground">Best streak</div>
+          <div className="text-xs text-muted-foreground">Highest streak</div>
           <div className="text-lg font-semibold tabular-nums">
             {activity.longestStreak}{" "}
             <span className="text-xs font-normal text-muted-foreground">
               {activity.longestStreak === 1 ? "day" : "days"}
             </span>
           </div>
+        </div>
+        <div
+          className="col-span-2 sm:col-span-1 rounded-lg bg-muted/40 px-3 py-2"
+          title={
+            activity.peakDay
+              ? `${activity.peakDay.count} ${activity.peakDay.count === 1 ? "quiz" : "quizzes"} on ${format(parseISO(activity.peakDay.date), "EEEE, MMM d, yyyy")}`
+              : "No quizzes in this period"
+          }
+        >
+          <div className="text-xs text-muted-foreground">Most in a day</div>
+          {activity.peakDay ? (
+            <div className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className="text-lg font-semibold tabular-nums">
+                {activity.peakDay.count}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                on {format(parseISO(activity.peakDay.date), "MMM d, yyyy")}
+              </span>
+            </div>
+          ) : (
+            <div className="text-lg font-semibold text-muted-foreground">—</div>
+          )}
         </div>
       </div>
 

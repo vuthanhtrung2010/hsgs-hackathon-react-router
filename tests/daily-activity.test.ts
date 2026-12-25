@@ -28,6 +28,7 @@ test("fills zero-activity days for fixed range and aggregates counts per day", (
   expect(result.activeDays).toBe(2);
   expect(result.currentStreak).toBe(1);
   expect(result.longestStreak).toBe(1);
+  expect(result.peakDay).toEqual({ date: "2026-03-10", count: 2 });
 });
 
 test("computes streaks ending yesterday and across multiple days", () => {
@@ -53,6 +54,7 @@ test("returns empty summary for all range with no submissions", () => {
   expect(result.totalQuizzes).toBe(0);
   expect(result.currentStreak).toBe(0);
   expect(result.longestStreak).toBe(0);
+  expect(result.peakDay).toBeNull();
 });
 
 test("all range spans from first submission date through today", () => {

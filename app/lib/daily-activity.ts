@@ -19,6 +19,7 @@ export interface DailyActivitySummary {
   currentStreak: number;
   longestStreak: number;
   averagePerDay: number;
+  peakDay: DailyActivityPoint | null;
 }
 
 const RANGE_DAYS: Record<Exclude<ActivityRange, "all">, number> = {
@@ -57,6 +58,7 @@ export function buildDailyActivity(
         currentStreak: 0,
         longestStreak: 0,
         averagePerDay: 0,
+        peakDay: null,
       };
     }
     startDate = startOfDay(parseISO(allKeys[0]!));
@@ -75,12 +77,14 @@ export function buildDailyActivity(
   let activeDays = 0;
   let longestStreak = 0;
   let runningStreak = 0;
+  let peakDay: DailyActivityPoint | null = null;
 
   for (let i = 0; i < totalDays; i++) {
     const day = addDays(startDate, i);
     const key = format(day, "yyyy-MM-dd");
     const count = counts.get(key) ?? 0;
-    points.push({ date: key, count });
+    const point = { date: key, count };
+    points.push(point);
     totalQuizzes += count;
 
     if (count > 0) {
@@ -88,6 +92,9 @@ export function buildDailyActivity(
       runningStreak += 1;
       if (runningStreak > longestStreak) {
         longestStreak = runningStreak;
+      }
+      if (!peakDay || count >= peakDay.count) {
+        peakDay = point;
       }
     } else {
       runningStreak = 0;
@@ -121,5 +128,6 @@ export function buildDailyActivity(
     currentStreak,
     longestStreak,
     averagePerDay: totalQuizzes / totalDays,
+    peakDay,
   };
 }
