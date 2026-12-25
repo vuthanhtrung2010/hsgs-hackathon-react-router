@@ -12,6 +12,7 @@ export default [
     "routes/ranking.sub.$id.tsx",
   ),
   route("user/:userId", "routes/user.$userId.tsx"),
+  route("user/:userId/unsolved", "routes/user.$userId.unsolved.tsx"),
   route("user/:userId/submissions", "routes/user.$userId.submissions.tsx"),
   route("problems", "routes/problems.tsx"),
 

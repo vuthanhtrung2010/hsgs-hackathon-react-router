@@ -1,14 +1,15 @@
 import { useMemo, useState } from "react";
-import { data, Link } from "react-router";
+import { data } from "react-router";
 import { Input } from "~/components/ui/input";
 import { Checkbox } from "~/components/ui/checkbox";
 import CourseSelector from "~/components/CourseSelector";
 import { defaultFilters, filterSubmissions } from "~/lib/submission-filters";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
-import { ExternalLink, FileQuestion, Calendar, ArrowLeft } from "lucide-react";
+import { ExternalLink, FileQuestion, Calendar } from "lucide-react";
 
 import RatingDisplay from "../components/RatingDisplay";
+import UserProfileTabs from "~/components/UserProfileTabs";
 import type { Route } from "./+types/user.$userId.submissions";
 
 interface Submission {
@@ -114,19 +115,16 @@ function SubmissionHistory({
   return (
     <main className="max-w-7xl mx-auto py-8 px-4">
       <div className="space-y-6">
-        <div>
-          <Link
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-            to={`/user/${userId}`}
-          >
-            <ArrowLeft className="size-4" /> Back to profile
-          </Link>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight">
-            Submissions
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Quiz history for user {userId}
-          </p>
+        <div className="space-y-4">
+          <UserProfileTabs userId={userId} activeTab="submissions" />
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">
+              Submissions
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Quiz history for user {userId}
+            </p>
+          </div>
         </div>
 
         {submissions.length > 0 && (

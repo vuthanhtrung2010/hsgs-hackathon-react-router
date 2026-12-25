@@ -10,6 +10,7 @@ import ClusterRadarChart from "~/components/ClusterRadarChart";
 import RecommendationsPanel from "~/components/RecommendationsPanel";
 import CourseSelector from "~/components/CourseSelector";
 import NotFound from "~/components/NotFound";
+import UserProfileTabs from "~/components/UserProfileTabs";
 import type { Route } from "./+types/user.$userId";
 import { Config } from "~/config";
 
@@ -174,7 +175,13 @@ export default function UserPage({ userRank }: UserPageProps) {
             </div>
           </div>
 
-          <div className="bg-card border rounded-lg p-4 mt-4">
+          <div className="bg-card border rounded-lg p-4 mt-4 space-y-2">
+            <Link
+              to={`/user/${userData.id}/unsolved`}
+              className="text-primary hover:underline block font-medium"
+            >
+              Unsolved exercises
+            </Link>
             <Link
               to={`/user/${userData.id}/submissions`}
               className="text-primary hover:underline block"
@@ -186,6 +193,9 @@ export default function UserPage({ userRank }: UserPageProps) {
 
         {/* Main content */}
         <div className="user-content">
+          <div className="mb-6">
+            <UserProfileTabs userId={userData.id} activeTab="profile" />
+          </div>
           {/* Course Selector */}
           {userData.courses && userData.courses.length > 1 && (
             <div className="mb-6 flex items-center gap-4">
