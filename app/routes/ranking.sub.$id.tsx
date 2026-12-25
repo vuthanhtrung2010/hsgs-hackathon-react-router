@@ -150,6 +150,7 @@ export default function SubLeaderboardRoute({
   const courseQuote = users[0]?.course?.quote;
   const quoteAuthor = users[0]?.course?.quoteAuthor;
   const showDebt = users[0]?.course?.showDebt || false;
+  const showStreak = users[0]?.course?.showStreak ?? false;
 
   const subtitle = (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -182,6 +183,7 @@ export default function SubLeaderboardRoute({
       courseQuote={courseQuote}
       quoteAuthor={quoteAuthor}
       showDebt={showDebt}
+      showStreak={showStreak}
       users={users}
       recentSubmissions={recentSubmissions}
       announcements={announcements}

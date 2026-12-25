@@ -1,6 +1,6 @@
 import type { RatingThresholds } from "./rating";
 
-export type SortField = "name" | "rating" | "quizzes" | "debt";
+export type SortField = "name" | "rating" | "quizzes" | "debt" | "streak";
 export type SortOrder = "asc" | "desc" | null;
 
 export interface LeaderboardUser {
@@ -12,9 +12,12 @@ export interface LeaderboardUser {
     rating: number;
     quizzesCompleted: number;
     debt: number;
+    streak?: number;
+    courseCompleted?: boolean;
     quote?: string | null;
     quoteAuthor?: string | null;
     showDebt?: boolean;
+    showStreak?: boolean;
     customRatingThresholds?: boolean;
     ratingThresholds?: RatingThresholds;
   };
@@ -64,6 +67,12 @@ export function sortLeaderboardUsers<T extends LeaderboardUser>(
 
         const debtComparison = (aValue as number) - (bValue as number);
         return order === "asc" ? debtComparison : -debtComparison;
+      case "streak":
+        aValue = a.course?.courseCompleted ? -1 : (a.course?.streak ?? 0);
+        bValue = b.course?.courseCompleted ? -1 : (b.course?.streak ?? 0);
+
+        const streakComparison = (aValue as number) - (bValue as number);
+        return order === "asc" ? streakComparison : -streakComparison;
       default:
         return 0;
     }

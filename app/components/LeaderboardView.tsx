@@ -13,6 +13,7 @@ import {
   Activity,
   Quote,
   ArrowUpRight,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import {
 import { getRatingTitle, type RatingThresholds } from "~/lib/rating";
 import RatingDisplay from "~/components/RatingDisplay";
 import NameDisplay from "~/components/NameDisplay";
+import StreakFlame from "~/components/StreakFlame";
 import {
   sortLeaderboardUsers,
   type LeaderboardUser,
@@ -59,6 +61,7 @@ export interface LeaderboardViewProps {
   courseQuote?: string | null;
   quoteAuthor?: string | null;
   showDebt?: boolean;
+  showStreak?: boolean;
   users: LeaderboardUser[];
   recentSubmissions: RecentSubmission[];
   announcements: ProcessedAnnouncement[];
@@ -89,6 +92,7 @@ export default function LeaderboardView({
   courseQuote,
   quoteAuthor,
   showDebt = false,
+  showStreak = false,
   users,
   recentSubmissions,
   announcements,
@@ -184,10 +188,46 @@ export default function LeaderboardView({
     </Link>
   );
 
+  const streakBadge = (user: LeaderboardUser) => {
+    if (user.course?.courseCompleted) {
+      return (
+        <span
+          className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+          title="Course completed — streak no longer needed"
+        >
+          <CheckCircle2 className="size-3.5" aria-hidden="true" />
+          Done
+        </span>
+      );
+    }
+    const streak = user.course?.streak ?? 0;
+    const isActive = streak > 0;
+    return (
+      <span
+        className={`inline-flex items-center gap-1 tabular-nums text-sm font-semibold ${
+          isActive
+            ? "text-orange-500 dark:text-orange-400"
+            : "text-muted-foreground font-normal"
+        }`}
+        title={
+          isActive
+            ? `${streak}-day streak`
+            : "No active streak"
+        }
+      >
+        <StreakFlame active={isActive} className="size-4 shrink-0" />
+        {streak}
+      </span>
+    );
+  };
+
   const columns: { field: SortField; label: string; className: string }[] = [
     { field: "name", label: "Student", className: "" },
     { field: "rating", label: "Rating", className: "w-28" },
     { field: "quizzes", label: "Quizzes", className: "w-24" },
+    ...(showStreak
+      ? [{ field: "streak" as const, label: "Streak", className: "w-24" }]
+      : []),
     ...(showDebt
       ? [{ field: "debt" as const, label: "Debt", className: "w-28" }]
       : []),
@@ -338,6 +378,9 @@ export default function LeaderboardView({
                             user.course?.quizzesCompleted ?? 0
                           ).toLocaleString()}
                         </td>
+                        {showStreak && (
+                          <td className="px-4 py-3">{streakBadge(user)}</td>
+                        )}
                         {showDebt && (
                           <td className="break-words px-4 py-3 text-xs tabular-nums text-destructive">
                             {(user.course?.debt ?? 0).toLocaleString()}
@@ -368,6 +411,11 @@ export default function LeaderboardView({
                           ).toLocaleString()}
                         </span>{" "}
                         quizzes completed
+                        {showStreak && (
+                          <span className="ml-3 inline-flex align-middle">
+                            {streakBadge(user)}
+                          </span>
+                        )}
                         {showDebt && (
                           <span className="ml-3 text-destructive">
                             Debt: {(user.course?.debt ?? 0).toLocaleString()}

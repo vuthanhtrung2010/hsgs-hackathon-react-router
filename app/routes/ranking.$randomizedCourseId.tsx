@@ -110,6 +110,7 @@ export default function RankingRoute({ loaderData }: Route.ComponentProps) {
   const courseQuote = users[0]?.course?.quote;
   const quoteAuthor = users[0]?.course?.quoteAuthor;
   const showDebt = users[0]?.course?.showDebt || false;
+  const showStreak = users[0]?.course?.showStreak ?? false;
 
   return (
     <LeaderboardView
@@ -117,6 +118,7 @@ export default function RankingRoute({ loaderData }: Route.ComponentProps) {
       courseQuote={courseQuote}
       quoteAuthor={quoteAuthor}
       showDebt={showDebt}
+      showStreak={showStreak}
       users={users}
       recentSubmissions={recentSubmissions}
       announcements={announcements}

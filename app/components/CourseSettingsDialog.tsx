@@ -27,6 +27,7 @@ interface CourseSettingsDialogProps {
   initialQuote?: string;
   initialQuoteAuthor?: string;
   initialShowDebt?: boolean;
+  initialShowStreak?: boolean;
   initialCustomRatingThresholds?: boolean;
   initialThresholds?: RatingThresholds | null;
   children: React.ReactNode;
@@ -135,6 +136,7 @@ export function CourseSettingsDialog({
   initialQuote = "",
   initialQuoteAuthor = "",
   initialShowDebt = false,
+  initialShowStreak = true,
   initialCustomRatingThresholds = false,
   initialThresholds = DEFAULT_RATING_THRESHOLDS,
   children,
@@ -148,6 +150,7 @@ export function CourseSettingsDialog({
   const [quote, setQuote] = useState(initialQuote);
   const [quoteAuthor, setQuoteAuthor] = useState(initialQuoteAuthor);
   const [showDebt, setShowDebt] = useState(initialShowDebt);
+  const [showStreak, setShowStreak] = useState(initialShowStreak);
   const [customRatingThresholds, setCustomRatingThresholds] = useState(
     initialCustomRatingThresholds,
   );
@@ -163,6 +166,7 @@ export function CourseSettingsDialog({
       setQuote(initialQuote);
       setQuoteAuthor(initialQuoteAuthor);
       setShowDebt(initialShowDebt);
+      setShowStreak(initialShowStreak);
       setCustomRatingThresholds(initialCustomRatingThresholds);
       setThresholdInputs(thresholdsToInputs(initialThresholds));
       setError(null);
@@ -172,6 +176,7 @@ export function CourseSettingsDialog({
     initialQuote,
     initialQuoteAuthor,
     initialShowDebt,
+    initialShowStreak,
     initialCustomRatingThresholds,
     initialThresholds,
   ]);
@@ -303,6 +308,11 @@ export function CourseSettingsDialog({
           <input type="hidden" name="showDebt" value={showDebt.toString()} />
           <input
             type="hidden"
+            name="showStreak"
+            value={showStreak.toString()}
+          />
+          <input
+            type="hidden"
             name="customRatingThresholds"
             value={customRatingThresholds.toString()}
           />
@@ -401,6 +411,23 @@ export function CourseSettingsDialog({
                   Show student debt on leaderboard
                 </Label>
               </div>
+
+              {/* Show Streak */}
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="showStreak"
+                  type="button"
+                  checked={showStreak}
+                  onCheckedChange={(checked) => setShowStreak(checked === true)}
+                />
+                <Label htmlFor="showStreak" className="cursor-pointer">
+                  Show daily streak on leaderboard
+                </Label>
+              </div>
+              <p className="text-xs text-muted-foreground pl-6 -mt-2">
+                Automatically hidden for students who have finished every quiz
+                in the course. Turn this off when the course is over.
+              </p>
             </TabsContent>
 
             <TabsContent value="ratings" className="space-y-4">

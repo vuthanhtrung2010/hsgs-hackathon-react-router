@@ -29,6 +29,7 @@ interface Course {
   quote?: string;
   quoteAuthor?: string;
   showDebt?: boolean;
+  showStreak?: boolean;
   customRatingThresholds?: boolean;
   ratingThresholds?: RatingThresholds | null;
   _count: {
@@ -55,6 +56,9 @@ export async function action({ request }: Route.ActionArgs) {
   // Handle both checkbox values ("on") and hidden input values ("true")
   const showDebtValue = formData.get("showDebt");
   const showDebt = showDebtValue === "true" || showDebtValue === "on";
+
+  const showStreakValue = formData.get("showStreak");
+  const showStreak = showStreakValue === "true" || showStreakValue === "on";
 
   const customRatingThresholdsValue = formData.get("customRatingThresholds");
   const customRatingThresholds =
@@ -97,6 +101,7 @@ export async function action({ request }: Route.ActionArgs) {
         quote,
         quoteAuthor,
         showDebt,
+        showStreak,
         customRatingThresholds,
         thresholds,
       }),
@@ -302,6 +307,7 @@ export default function AdminCourses({ loaderData }: Route.ComponentProps) {
                             initialQuote={course.quote || ""}
                             initialQuoteAuthor={course.quoteAuthor || ""}
                             initialShowDebt={course.showDebt || false}
+                            initialShowStreak={course.showStreak ?? true}
                             initialCustomRatingThresholds={
                               course.customRatingThresholds || false
                             }
