@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLoaderData } from "react-router";
 import type { IUserData } from "~/lib/server-actions/users";
+import type { ActivitySubmission } from "~/lib/daily-activity";
 import { getRatingClass, getRatingTitle } from "~/lib/rating";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUser } from "@fortawesome/free-solid-svg-icons";
 import RatingChart from "~/components/RatingChart";
+import DailyActivityChart from "~/components/DailyActivityChart";
 import RatingDisplay from "~/components/RatingDisplay";
 import ClusterRadarChart from "~/components/ClusterRadarChart";
 import RecommendationsPanel from "~/components/RecommendationsPanel";
@@ -14,30 +16,58 @@ import UserProfileTabs from "~/components/UserProfileTabs";
 import type { Route } from "./+types/user.$userId";
 import { Config } from "~/config";
 
+interface UserProfileLoaderData extends IUserData {
+  submissions: ActivitySubmission[];
+}
+
 export async function loader({ params }: Route.LoaderArgs) {
   try {
     const { userId } = params;
 
-    const url = new URL(
-      `/api/users/details/${userId}`,
+    const baseUrl =
       process.env.VITE_API_BASE_URL ||
-        import.meta.env.VITE_API_BASE_URL ||
-        "https://api.example.com",
+      import.meta.env.VITE_API_BASE_URL ||
+      "https://api.example.com";
+
+    const detailsUrl = new URL(`/api/users/details/${userId}`, baseUrl);
+    const submissionsUrl = new URL(
+      `/api/users/details/${userId}/submissions`,
+      baseUrl,
     );
 
-    const response = await fetch(url.toString(), {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const [response, submissionsResponse] = await Promise.all([
+      fetch(detailsUrl.toString(), {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+      }),
+      fetch(submissionsUrl.toString(), {
+        method: "GET",
+        headers: { "Content-Type": "application/json" },
+      }).catch(() => null),
+    ]);
 
     if (!response.ok) {
       throw new Response("Not Found", { status: 404 });
     }
 
-    const data = await response.json();
-    return data as IUserData;
+    const data = (await response.json()) as IUserData;
+
+    let submissions: ActivitySubmission[] = [];
+    if (submissionsResponse && submissionsResponse.ok) {
+      try {
+        const subData = await submissionsResponse.json();
+        if (Array.isArray(subData?.submissions)) {
+          submissions = subData.submissions.map((s: any) => ({
+            submittedAt: s.submittedAt,
+            courseId: s.courseId,
+          }));
+        }
+      } catch {
+        submissions = [];
+      }
+    }
+
+    return { ...data, submissions } as UserProfileLoaderData;
   } catch (error) {
     console.error("Error fetching user data:", error);
     throw new Response("Not Found", { status: 404 });
@@ -79,7 +109,7 @@ interface UserPageProps {
 }
 
 export default function UserPage({ userRank }: UserPageProps) {
-  const userData = useLoaderData<IUserData>();
+  const userData = useLoaderData<UserProfileLoaderData>();
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
 
   // Get current course data
@@ -87,6 +117,12 @@ export default function UserPage({ userRank }: UserPageProps) {
     userData?.courses?.find(
       (course: any) => course.courseId === selectedCourseId,
     ) || userData?.courses?.[0];
+
+  const courseSubmissions = useMemo(() => {
+    const all = userData?.submissions ?? [];
+    if (!currentCourse) return all;
+    return all.filter((s) => s.courseId === currentCourse.courseId);
+  }, [userData?.submissions, currentCourse]);
 
   // Set default course
   useEffect(() => {
@@ -224,7 +260,7 @@ export default function UserPage({ userRank }: UserPageProps) {
               </div>
 
               {/* Rating History */}
-              <div className="bg-card border rounded-lg p-6">
+              <div className="bg-card border rounded-lg p-6 mb-6">
                 <h2 className="text-xl font-semibold mb-4">
                   Rating History - {currentCourse.courseName}
                 </h2>
@@ -247,6 +283,12 @@ export default function UserPage({ userRank }: UserPageProps) {
                   </div>
                 )}
               </div>
+
+              {/* Daily Activity */}
+              <DailyActivityChart
+                submissions={courseSubmissions}
+                courseName={currentCourse.courseName}
+              />
             </>
           )}
         </div>
