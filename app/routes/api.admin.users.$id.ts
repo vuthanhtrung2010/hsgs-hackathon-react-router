@@ -1,59 +1,53 @@
-export async function action({ request }: { request: Request }) {
+import type { Route } from "./+types/api.admin.users.$id";
+
+export async function action({ request, params }: Route.ActionArgs) {
   if (request.method !== "PUT") {
-    return new Response("Method not allowed", { status: 405 });
+    return new Response("Method not allowed", {
+      status: 405,
+      headers: { Allow: "PUT" },
+    });
   }
 
+  const body = await request.json().catch(() => null);
+  if (
+    !params.id ||
+    params.id === "." ||
+    params.id === ".." ||
+    typeof body?.name !== "string" ||
+    !body.name.trim() ||
+    typeof body?.email !== "string" ||
+    !body.email.trim()
+  ) {
+    return Response.json(
+      { success: false, error: "An account, name and email are required." },
+      { status: 400 },
+    );
+  }
+  const base =
+    process.env.VITE_API_BASE_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    "http://localhost:3001";
   try {
-    const body = await request.json();
-
     const response = await fetch(
-      new URL(
-        "/api/users/profile",
-        process.env.VITE_API_BASE_URL ||
-          import.meta.env.VITE_API_BASE_URL ||
-          "http://localhost:3001",
-      ).toString(),
+      new URL(`/api/admin/users/${encodeURIComponent(params.id)}`, base),
       {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          // Forward cookies for auth
           Cookie: request.headers.get("Cookie") || "",
         },
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          name: body.name.trim(),
+          email: body.email.trim(),
+        }),
       },
     );
-
-    if (!response.ok) {
-      // If response is not ok, try to get error message from response
-      let errorMessage = `Server error: ${response.status} ${response.statusText}`;
-      try {
-        const errorData = await response.text();
-        if (errorData) {
-          errorMessage = errorData;
-        }
-      } catch {
-        // If we can't read the response body, use the default error message
-      }
-      return Response.json(
-        {
-          success: false,
-          error: errorMessage,
-        },
-        { status: response.status },
-      );
-    }
-
     const data = await response.json();
-    return Response.json(data);
-  } catch (error) {
-    console.error("Error updating user profile:", error);
+    return Response.json(data, { status: response.status });
+  } catch {
     return Response.json(
-      {
-        success: false,
-        error: "Failed to connect to server",
-      },
-      { status: 500 },
+      { success: false, error: "Unable to update this account." },
+      { status: 502 },
     );
   }
 }

@@ -324,7 +324,7 @@ export default function Home() {
               Teaching a class?
             </h2>
             <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-secondary-foreground sm:text-base">
-              Generate math exercises, share announcements and follow class
+              Manage courses, share announcements and follow class
               progress from the teacher dashboard.
             </p>
           </div>

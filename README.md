@@ -49,7 +49,6 @@ Set the following variables in `.env`:
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | Base URL of the backend API (without trailing slash) | `http://localhost:3001` |
 | `PORT` | Local port for the frontend server | `3000` |
-| `VITE_GEN_API_BASE_URL` | Optional endpoint for the AI problem generation service | Empty |
 
 3. Start development server:
 

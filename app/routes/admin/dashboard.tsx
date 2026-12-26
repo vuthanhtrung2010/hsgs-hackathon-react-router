@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
-import { BookOpen, Plus, AlertCircle, Megaphone } from "lucide-react";
+import { BookOpen, Users, AlertCircle, Megaphone } from "lucide-react";
 import { data } from "react-router";
 import type { Route } from "./+types/dashboard";
 
@@ -104,7 +104,13 @@ export default function AdminDashboard({ loaderData }: Route.ComponentProps) {
             Manage your learning management system
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link to="/admin/users">
+              <Users aria-hidden="true" />
+              Manage users
+            </Link>
+          </Button>
           <Button asChild variant="outline">
             <Link to="/admin/courses">
               <BookOpen className="h-4 w-4" aria-hidden="true" />

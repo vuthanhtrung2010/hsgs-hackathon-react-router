@@ -5,7 +5,6 @@ import { useIsMobile } from "../../hooks/use-mobile";
 import {
   Home,
   Megaphone,
-  Calculator,
   Users,
   FileQuestion,
   Menu,
@@ -31,7 +30,6 @@ const sidebarItems = [
   { href: "/admin/announcements", label: "Announcements", icon: Megaphone },
   { href: "/admin/courses", label: "Courses", icon: FileQuestion },
   { href: "/admin/sub-leaderboards", label: "Sub-Leaderboards", icon: Trophy },
-  { href: "/admin/gen", label: "Quiz Generation", icon: Calculator },
   { href: "/admin/users", label: "User Management", icon: Users },
 ];
 

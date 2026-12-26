@@ -1,440 +1,342 @@
-import { useState, useEffect } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faUsers,
-  faEdit,
-  faSave,
-  faTimes,
-  faSpinner,
-  faCheck,
-  faExclamationTriangle,
-} from "@fortawesome/free-solid-svg-icons";
+import { useEffect, useState, type FormEvent } from "react";
+import { Pencil, Search, Users } from "lucide-react";
+import { useAuth } from "~/components/AuthProvider";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
-import { Badge } from "~/components/ui/badge";
-import { Alert, AlertDescription } from "~/components/ui/alert";
-import "~/styles/table.css";
+import { Label } from "~/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "~/components/ui/dialog";
 
-interface User {
+interface Account {
   id: string;
   name: string;
   email: string;
-  emailVerified: boolean;
-  image?: string;
   createdAt: string;
-  updatedAt: string;
 }
 
-interface EditingUser {
-  id: string;
-  name: string;
-  email: string;
-  password?: string;
-  oldPassword?: string;
+export function meta() {
+  return [{ title: "User Management | HSGS" }];
 }
 
 export default function UserManagement() {
-  const [users, setUsers] = useState<User[]>([]);
+  const { user, refreshSession } = useAuth();
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string>("");
-  const [success, setSuccess] = useState<string>("");
-  const [editingUser, setEditingUser] = useState<EditingUser | null>(null);
-  const [updating, setUpdating] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const [editing, setEditing] = useState<Account | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
-    try {
+    const controller = new AbortController();
+    async function load() {
       setLoading(true);
       setError("");
-
-      const response = await fetch("/api/users/profile");
-
-      if (!response.ok) {
-        // Try to get error message from response
-        let errorMessage = `Server error: ${response.status} ${response.statusText}`;
-        try {
-          const errorData = await response.text();
-          if (errorData) {
-            // Try to parse as JSON first
-            try {
-              const jsonError = JSON.parse(errorData);
-              errorMessage = jsonError.error || errorData;
-            } catch {
-              // If not JSON, use the text as is
-              errorMessage = errorData;
-            }
-          }
-        } catch {
-          // If we can't read the response body, use the default error message
+      try {
+        const response = await fetch("/api/admin/users", {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success || !Array.isArray(data.users)) {
+          throw new Error(data.error || "Unable to load workspace accounts.");
         }
-        throw new Error(errorMessage);
-      }
-
-      const data = await response.json();
-
-      if (data.success) {
-        // For self-update, we only have one user (the current user)
-        setUsers([data.user]);
-      } else {
-        throw new Error(data.error || "Failed to fetch user profile");
-      }
-    } catch (error) {
-      console.error("Error fetching user profile:", error);
-      setError(
-        error instanceof Error ? error.message : "Failed to fetch user profile",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const startEditing = (user: User) => {
-    setEditingUser({
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      password: "",
-      oldPassword: "",
-    });
-    setError("");
-    setSuccess("");
-  };
-
-  const cancelEditing = () => {
-    setEditingUser(null);
-    setError("");
-    setSuccess("");
-  };
-
-  const saveUser = async () => {
-    if (!editingUser) return;
-
-    if (!editingUser.name.trim() || !editingUser.email.trim()) {
-      setError("Name and email are required");
-      return;
-    }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(editingUser.email)) {
-      setError("Please enter a valid email address");
-      return;
-    }
-
-    // Validate old password if new password is provided
-    if (editingUser.password && editingUser.password.trim()) {
-      if (!editingUser.oldPassword || !editingUser.oldPassword.trim()) {
-        setError("Current password is required when changing password");
-        return;
+        setAccounts(data.users);
+      } catch (err) {
+        if (!controller.signal.aborted)
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load workspace accounts.",
+          );
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
+    load();
+    return () => controller.abort();
+  }, [retry]);
 
-    setUpdating(true);
-    setError("");
-    setSuccess("");
-
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editing || saving) return;
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") ?? "").trim();
+    const email = String(form.get("email") ?? "").trim();
+    const password = form.get("password");
+    const oldPassword = form.get("oldPassword");
+    if (!name || !email)
+      return setSaveError("Enter a name and an email address.");
+    if (password && !oldPassword)
+      return setSaveError("Enter the current password to set a new one.");
+    const self = editing.id === user?.id;
+    setSaving(true);
+    setSaveError("");
     try {
-      const response = await fetch(`/api/users/profile`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
+      const response = await fetch(
+        self
+          ? "/api/users/profile"
+          : `/api/admin/users/${encodeURIComponent(editing.id)}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name,
+            email,
+            ...(self && password ? { oldPassword, password } : {}),
+          }),
         },
-        body: JSON.stringify({
-          name: editingUser.name.trim(),
-          email: editingUser.email.toLowerCase().trim(),
-          ...(editingUser.password &&
-            editingUser.password.trim() && {
-              password: editingUser.password.trim(),
-              oldPassword: editingUser.oldPassword?.trim(),
-            }),
-        }),
-      });
-
-      if (!response.ok) {
-        // Try to get error message from response
-        let errorMessage = `Server error: ${response.status} ${response.statusText}`;
-        try {
-          const errorText = await response.text();
-          if (errorText) {
-            // Try to parse as JSON first
-            try {
-              const errorData = JSON.parse(errorText);
-              errorMessage = errorData.error || errorText;
-            } catch {
-              // If not JSON, use the text as is
-              errorMessage = errorText;
-            }
-          }
-        } catch {
-          // If we can't read the response body, use the default error message
-        }
-        throw new Error(errorMessage);
-      }
-
+      );
       const data = await response.json();
-
-      if (data.success) {
-        // Update the user in the local state
-        setUsers((prevUsers) =>
-          prevUsers.map((user) =>
-            user.id === editingUser.id ? { ...user, ...data.user } : user,
-          ),
+      if (!response.ok || !data.success || data.user?.id !== editing.id) {
+        throw new Error(
+          data.error ||
+            "Could not update this account. Refresh the list and try again.",
         );
-
-        setSuccess("Profile updated successfully");
-        setEditingUser(null);
-      } else {
-        throw new Error(data.error || "Failed to update profile");
       }
-    } catch (error) {
-      console.error("Error updating profile:", error);
-      setError(
-        error instanceof Error ? error.message : "Failed to update profile",
+      setAccounts((current) =>
+        current.map((account) =>
+          account.id === editing.id ? data.user : account,
+        ),
+      );
+      setNotice(`Updated ${data.user.name}.`);
+      setEditing(null);
+      if (self) await refreshSession();
+    } catch (err) {
+      setSaveError(
+        err instanceof Error ? err.message : "Could not update this account.",
       );
     } finally {
-      setUpdating(false);
+      setSaving(false);
     }
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <FontAwesomeIcon
-          icon={faSpinner}
-          spin
-          className="text-2xl text-gray-500"
-        />
-        <span className="ml-2 text-gray-500">Loading profile...</span>
-      </div>
-    );
   }
 
+  const search = query.trim().toLowerCase();
+  const visible = accounts.filter(
+    (account) =>
+      account.name.toLowerCase().includes(search) ||
+      account.email.toLowerCase().includes(search),
+  );
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white flex items-center">
-          <FontAwesomeIcon icon={faUsers} className="mr-3 text-blue-600" />
-          Profile Management
+    <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-8">
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          User Management
         </h1>
-        <p className="text-gray-600 dark:text-gray-400 mt-2">
-          Update your profile information
+        <p className="mt-2 text-sm text-muted-foreground">
+          Manage workspace sign-ins. Student records are synced separately from
+          Canvas.
         </p>
-      </div>
-
-      {error && (
-        <Alert className="mb-6 border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
-          <FontAwesomeIcon
-            icon={faExclamationTriangle}
-            className="text-red-600"
-          />
-          <AlertDescription className="text-red-800 dark:text-red-200">
-            {error}
-          </AlertDescription>
-        </Alert>
+      </header>
+      {notice && (
+        <p
+          role="status"
+          className="text-sm font-medium text-emerald-700 dark:text-emerald-400"
+        >
+          {notice}
+        </p>
       )}
-
-      {success && (
-        <Alert className="mb-6 border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20">
-          <FontAwesomeIcon icon={faCheck} className="text-green-600" />
-          <AlertDescription className="text-green-800 dark:text-green-200">
-            {success}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Your Profile</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {users.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              Profile not found
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {users.map((user) => (
-                <div key={user.id} className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Full Name
-                      </label>
-                      <Input
-                        value={
-                          editingUser?.id === user.id
-                            ? editingUser.name
-                            : user.name
-                        }
-                        onChange={(e) => {
-                          if (editingUser?.id === user.id) {
-                            setEditingUser({
-                              ...editingUser,
-                              name: e.target.value,
-                            });
-                          } else {
-                            startEditing(user);
-                            setTimeout(() => {
-                              setEditingUser((prev) =>
-                                prev ? { ...prev, name: e.target.value } : null,
-                              );
-                            }, 0);
-                          }
-                        }}
-                        className="w-full"
-                        placeholder="Enter your full name"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Email Address
-                      </label>
-                      <Input
-                        value={
-                          editingUser?.id === user.id
-                            ? editingUser.email
-                            : user.email
-                        }
-                        onChange={(e) => {
-                          if (editingUser?.id === user.id) {
-                            setEditingUser({
-                              ...editingUser,
-                              email: e.target.value,
-                            });
-                          } else {
-                            startEditing(user);
-                            setTimeout(() => {
-                              setEditingUser((prev) =>
-                                prev
-                                  ? { ...prev, email: e.target.value }
-                                  : null,
-                              );
-                            }, 0);
-                          }
-                        }}
-                        className="w-full"
-                        placeholder="Enter your email"
-                        type="email"
-                      />
-                    </div>
-                  </div>
-
+      <section
+        aria-label="Workspace accounts"
+        className="overflow-hidden rounded-2xl border bg-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b p-4 sm:p-5">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Users className="size-5 text-primary" aria-hidden />
+            Accounts
+            {!loading && !error && (
+              <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+                {visible.length}
+              </span>
+            )}
+          </h2>
+          <div className="relative w-full sm:w-64">
+            <Search
+              aria-hidden
+              className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              aria-label="Search by name or email"
+              placeholder="Search by name or email"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              className="rounded-xl pl-9"
+            />
+          </div>
+        </div>
+        {loading ? (
+          <p
+            className="p-8 text-center text-sm text-muted-foreground"
+            role="status"
+          >
+            Loading accounts…
+          </p>
+        ) : error ? (
+          <div className="p-8 text-center">
+            <p className="mb-3 text-sm text-destructive" role="alert">
+              {error}
+            </p>
+            <Button variant="outline" onClick={() => setRetry((n) => n + 1)}>
+              Retry
+            </Button>
+          </div>
+        ) : !visible.length ? (
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            {search ? (
+              <>
+                No matching accounts.
+                <Button variant="link" onClick={() => setQuery("")}>
+                  Clear search
+                </Button>
+              </>
+            ) : (
+              "No workspace accounts found."
+            )}
+          </div>
+        ) : (
+          <ul className="divide-y">
+            {visible.map((account) => (
+              <li
+                key={account.id}
+                className="flex items-center gap-3 p-4 sm:gap-4 sm:px-5"
+              >
+                <span
+                  aria-hidden
+                  className="hidden size-10 shrink-0 place-items-center rounded-full bg-secondary font-bold text-primary sm:grid"
+                >
+                  {account.name.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0 flex-1 wrap-anywhere">
+                  <h3 className="text-sm font-semibold">
+                    {account.name}
+                    {account.id === user?.id && (
+                      <span className="ml-2 text-xs font-medium text-primary">
+                        Signed in
+                      </span>
+                    )}
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {account.email}
+                  </p>
+                </div>
+                <span className="hidden text-xs text-muted-foreground lg:block">
+                  Joined{" "}
+                  {new Date(account.createdAt).toLocaleDateString("en-GB", {
+                    dateStyle: "medium",
+                  })}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Edit ${account.name}`}
+                  onClick={() => {
+                    setEditing(account);
+                    setSaveError("");
+                    setNotice("");
+                  }}
+                >
+                  <Pencil aria-hidden />
+                  Edit
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <Dialog
+        open={!!editing}
+        onOpenChange={(open) => {
+          if (!open && !saving) setEditing(null);
+        }}
+      >
+        <DialogContent
+          showCloseButton={!saving}
+          className="max-h-[90svh] overflow-auto rounded-2xl bg-card"
+        >
+          <DialogHeader>
+            <DialogTitle>Edit account</DialogTitle>
+            <DialogDescription className="wrap-anywhere">
+              The email address is used to sign in to the workspace.
+            </DialogDescription>
+          </DialogHeader>
+          {editing && (
+            <form key={editing.id} onSubmit={save} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="account-name">Name</Label>
+                <Input
+                  id="account-name"
+                  name="name"
+                  defaultValue={editing.name}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="account-email">Email</Label>
+                <Input
+                  id="account-email"
+                  name="email"
+                  type="email"
+                  defaultValue={editing.email}
+                  required
+                />
+              </div>
+              {editing.id === user?.id && (
+                <details className="space-y-3 text-sm">
+                  <summary className="cursor-pointer font-medium text-primary">
+                    Change password
+                  </summary>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                      New Password (leave empty to keep current)
-                    </label>
+                    <Label htmlFor="current-password">Current password</Label>
                     <Input
+                      id="current-password"
+                      name="oldPassword"
                       type="password"
-                      value={
-                        editingUser?.id === user.id
-                          ? editingUser.password || ""
-                          : ""
-                      }
-                      onChange={(e) => {
-                        if (editingUser?.id === user.id) {
-                          setEditingUser({
-                            ...editingUser,
-                            password: e.target.value,
-                          });
-                        } else {
-                          startEditing(user);
-                          setTimeout(() => {
-                            setEditingUser((prev) =>
-                              prev
-                                ? { ...prev, password: e.target.value }
-                                : null,
-                            );
-                          }, 0);
-                        }
-                      }}
-                      placeholder="Enter new password"
-                      className="w-full"
+                      autoComplete="current-password"
                     />
                   </div>
-
-                  {editingUser?.id === user.id &&
-                    editingUser.password &&
-                    editingUser.password.trim() && (
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                          Current Password (required to change password)
-                        </label>
-                        <Input
-                          type="password"
-                          value={editingUser.oldPassword || ""}
-                          onChange={(e) => {
-                            setEditingUser({
-                              ...editingUser,
-                              oldPassword: e.target.value,
-                            });
-                          }}
-                          placeholder="Enter your current password"
-                          className="w-full"
-                        />
-                      </div>
-                    )}
-
-                  <div className="flex items-center justify-between pt-4">
-                    <div className="flex items-center space-x-4">
-                      <span className="text-sm text-gray-500">
-                        Account created: {formatDate(user.createdAt)}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center space-x-2">
-                      {editingUser?.id === user.id ? (
-                        <>
-                          <Button
-                            onClick={saveUser}
-                            disabled={updating}
-                            className="bg-green-600 hover:bg-green-700"
-                          >
-                            {updating ? (
-                              <FontAwesomeIcon icon={faSpinner} spin />
-                            ) : (
-                              <FontAwesomeIcon icon={faSave} />
-                            )}
-                            <span className="ml-2">Save Changes</span>
-                          </Button>
-                          <Button
-                            onClick={cancelEditing}
-                            disabled={updating}
-                            variant="outline"
-                          >
-                            <FontAwesomeIcon icon={faTimes} />
-                            <span className="ml-2">Cancel</span>
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          onClick={() => startEditing(user)}
-                          variant="outline"
-                        >
-                          <FontAwesomeIcon icon={faEdit} />
-                          <span className="ml-2">Edit Profile</span>
-                        </Button>
-                      )}
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new-password">New password</Label>
+                    <Input
+                      id="new-password"
+                      name="password"
+                      type="password"
+                      autoComplete="new-password"
+                      minLength={8}
+                    />
                   </div>
-                </div>
-              ))}
-            </div>
+                </details>
+              )}
+              {saveError && (
+                <p className="text-sm text-destructive" role="alert">
+                  {saveError}
+                </p>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => setEditing(null)}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving ? "Saving…" : "Save changes"}
+                </Button>
+              </DialogFooter>
+            </form>
           )}
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

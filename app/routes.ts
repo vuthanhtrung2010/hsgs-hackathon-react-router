@@ -25,7 +25,6 @@ export default [
       "routes/admin/announcements.create.tsx",
     ),
     route("announcements/:id/edit", "routes/admin/announcements.$id.edit.tsx"),
-    route("gen", "routes/admin/gen.tsx"),
     route("users", "routes/admin/users.tsx"),
     route("courses", "routes/admin/courses.tsx"),
     route("sub-leaderboards", "routes/admin/sub-leaderboards.tsx"),
@@ -50,7 +49,8 @@ export default [
     "routes/api.admin.announcements.update.ts",
   ),
   route("api/admin/users", "routes/api.admin.users.ts"),
-  route("api/admin/gen", "routes/api.admin.gen.ts"),
+  route("api/admin/users/:id", "routes/api.admin.users.$id.ts"),
+  route("api/users/profile", "routes/api.users.profile.ts"),
   route("api/admin/sub-leaderboards", "routes/api.admin.sub-leaderboards.ts"),
   route(
     "api/admin/sub-leaderboards/course/:randomizedCourseId",
