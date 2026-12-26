@@ -2,6 +2,7 @@ import { describe, expect, it } from "bun:test";
 import {
   filterLeaderboardUsers,
   sortLeaderboardUsers,
+  rankLeaderboardUsers,
   type LeaderboardUser,
 } from "../app/lib/leaderboard-utils.js";
 
@@ -41,6 +42,19 @@ describe("sortLeaderboardUsers", () => {
       },
     },
   ];
+
+  it("assigns places in the selected order, including unrated students", () => {
+    const descending = rankLeaderboardUsers(sampleUsers, "debt", "desc");
+    expect(descending.map(({ name, position }) => [name, position])).toEqual([
+      ["Charlie", 1],
+      ["Bob", 2],
+      ["Alice", 3],
+    ]);
+    expect(filterLeaderboardUsers(descending, "Alice")[0].position).toBe(3);
+    const ascending = rankLeaderboardUsers(sampleUsers, "debt", "asc");
+    expect(ascending[0]).toMatchObject({ name: "Alice", position: 1 });
+    expect(sampleUsers[0]).not.toHaveProperty("position");
+  });
 
   it("sorts by rating descending with default 1500 treated as 0", () => {
     const sorted = sortLeaderboardUsers(sampleUsers, "rating", "desc");

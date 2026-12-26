@@ -30,7 +30,7 @@ import NameDisplay from "~/components/NameDisplay";
 import StreakFlame from "~/components/StreakFlame";
 import {
   filterLeaderboardUsers,
-  sortLeaderboardUsers,
+  rankLeaderboardUsers,
   type LeaderboardUser,
   type SortField,
   type SortOrder,
@@ -108,40 +108,22 @@ export default function LeaderboardView({
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [search, setSearch] = useState("");
   const ranked = useMemo(
-    () => sortLeaderboardUsers(users, "rating", "desc"),
-    [users],
+    () => rankLeaderboardUsers(users, sortField, sortOrder),
+    [users, sortField, sortOrder],
   );
-  const ranks = useMemo(
-    () => new Map(ranked.map((user, index) => [user.id, index + 1])),
-    [ranked],
-  );
-  const leaders = ranked
-    .filter((user) => user.course?.rating > 0 && user.course.rating !== 1500)
-    .slice(0, 3);
-  const sortedUsers = useMemo(
-    () =>
-      filterLeaderboardUsers(
-        sortField === "rating" && sortOrder === "desc"
-          ? ranked
-          : sortLeaderboardUsers(ranked, sortField, sortOrder),
-        search,
-      ),
-    [ranked, sortField, sortOrder, search],
+  const leaders = ranked.slice(0, 3);
+  const matches = useMemo(
+    () => filterLeaderboardUsers(ranked, search),
+    [ranked, search],
   );
   const quizzesCompleted = users.reduce(
     (total, user) => total + (user.course?.quizzesCompleted ?? 0),
     0,
   );
-  const totalPages = Math.max(
-    1,
-    Math.ceil(sortedUsers.length / USERS_PER_PAGE),
-  );
+  const totalPages = Math.max(1, Math.ceil(matches.length / USERS_PER_PAGE));
   const page = Math.min(currentPage, totalPages);
   const startIndex = (page - 1) * USERS_PER_PAGE;
-  const currentUsers = sortedUsers.slice(
-    startIndex,
-    startIndex + USERS_PER_PAGE,
-  );
+  const currentUsers = matches.slice(startIndex, startIndex + USERS_PER_PAGE);
   const announcement = announcements.length
     ? announcements[announcementIndex % announcements.length]
     : undefined;
@@ -174,17 +156,6 @@ export default function LeaderboardView({
       />
     );
   };
-  const rank = (user: LeaderboardUser) =>
-    user.course?.rating > 0 && user.course.rating !== 1500 ? (
-      <RankMedal place={ranks.get(user.id)!} />
-    ) : (
-      <span
-        className="inline-block w-7 text-center text-muted-foreground"
-        aria-label="Unranked"
-      >
-        —
-      </span>
-    );
   const student = (user: LeaderboardUser) => (
     <Link
       to={`/user/${user.id}`}
@@ -282,7 +253,9 @@ export default function LeaderboardView({
             </span>
           </div>
         </div>
-        {leaders.length > 0 && <LeaderboardPodium leaders={leaders} />}
+        {leaders.length > 0 && (
+          <LeaderboardPodium leaders={leaders} field={sortField} />
+        )}
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -343,10 +316,10 @@ export default function LeaderboardView({
               role="status"
               className="border-b px-5 py-2 text-xs text-muted-foreground"
             >
-              {sortedUsers.length} of {users.length} students
+              {matches.length} of {users.length} students
             </p>
           )}
-          {users.length && !sortedUsers.length ? (
+          {users.length && !matches.length ? (
             <div className="p-8 text-center">
               <p className="text-sm font-semibold">No matching students</p>
               <Button variant="link" onClick={() => setSearch("")}>
@@ -370,8 +343,8 @@ export default function LeaderboardView({
               <div className="hidden overflow-x-auto sm:block">
                 <table className="w-full table-fixed text-sm max-xl:[&_td]:px-2 max-xl:[&_th]:px-2">
                   <caption className="sr-only">
-                    Student standings. Rank is based on rating across the full
-                    class.
+                    Student standings. Ranks follow the current sort order
+                    across the full class.
                   </caption>
                   <thead>
                     <tr className="border-b border-border bg-muted/50">
@@ -413,7 +386,9 @@ export default function LeaderboardView({
                         data-student-id={user.id}
                         className="transition-colors hover:bg-primary/5"
                       >
-                        <td className="px-4 py-2 text-center">{rank(user)}</td>
+                        <td className="px-4 py-2 text-center">
+                          <RankMedal place={user.position} />
+                        </td>
                         <td className="px-4 py-2">{student(user)}</td>
                         <td className="px-4 py-3 font-medium">
                           {rating(user)}
@@ -446,7 +421,7 @@ export default function LeaderboardView({
                     data-student-id={user.id}
                     className="flex items-start gap-2 px-3 py-3"
                   >
-                    {rank(user)}
+                    <RankMedal place={user.position} />
                     <div className="min-w-0 flex-1">
                       {student(user)}
                       <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 items-center text-xs text-muted-foreground">

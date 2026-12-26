@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import Mascot from "./Mascot";
-import type { LeaderboardUser } from "~/lib/leaderboard-utils";
+import type { LeaderboardUser, SortField } from "~/lib/leaderboard-utils";
 
 const medals = [
   "bg-[#ffcf32] text-[#824400] border-[#ffe985] shadow-[0_3px_0_#ef9400]",
@@ -19,18 +19,39 @@ export function RankMedal({ place }: { place: number }) {
   );
 }
 
+function podiumValue({ course }: LeaderboardUser, field: SortField) {
+  switch (field) {
+    case "quizzes":
+      return `${course.quizzesCompleted} ${course.quizzesCompleted === 1 ? "quiz" : "quizzes"}`;
+    case "streak":
+      return course.courseCompleted
+        ? "Done"
+        : `${course.streak ?? 0} ${course.streak === 1 ? "day" : "days"}`;
+    case "debt":
+      return `Debt: ${course.debt ?? 0}`;
+    case "name":
+    case "rating":
+      return course.rating && course.rating !== 1500
+        ? Math.round(course.rating)
+        : "Unrated";
+  }
+}
+
 export default function LeaderboardPodium({
   leaders,
+  field,
 }: {
   leaders: LeaderboardUser[];
+  field: SortField;
 }) {
   return (
     <ol
-      aria-label="Top rated students"
+      aria-label="First three students in the current sort order"
       className="relative flex w-full max-w-xl items-end justify-center gap-1.5 px-2 pt-9 sm:gap-3 sm:px-5"
     >
       {leaders.map((user, index) => {
         const place = index + 1;
+        const value = podiumValue(user, field);
         return (
           <li
             key={user.id}
@@ -53,8 +74,10 @@ export default function LeaderboardPodium({
                     {user.name}
                   </span>
                 </span>
-                <strong className="mt-1 block text-xl font-extrabold tabular-nums sm:text-2xl">
-                  {Math.round(user.course.rating)}
+                <strong
+                  className={`mt-1 block font-extrabold tabular-nums ${typeof value === "number" ? "text-xl sm:text-2xl" : "text-xs sm:text-base"}`}
+                >
+                  {value}
                 </strong>
               </div>
             </Link>

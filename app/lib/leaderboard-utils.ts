@@ -81,6 +81,18 @@ export function sortLeaderboardUsers<T extends LeaderboardUser>(
   });
 }
 
+// Assign positions after sorting, before search and pagination narrow the list.
+export function rankLeaderboardUsers(
+  users: LeaderboardUser[],
+  field: SortField,
+  order: SortOrder,
+) {
+  return sortLeaderboardUsers(users, field, order).map((user, index) => ({
+    ...user,
+    position: index + 1,
+  }));
+}
+
 function normalizeSearch(value: string) {
   return value
     .toLowerCase()
@@ -90,8 +102,8 @@ function normalizeSearch(value: string) {
     .trim();
 }
 
-export function filterLeaderboardUsers(
-  users: LeaderboardUser[],
+export function filterLeaderboardUsers<T extends LeaderboardUser>(
+  users: T[],
   query: string,
 ) {
   const text = normalizeSearch(query);
