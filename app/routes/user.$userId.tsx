@@ -243,9 +243,8 @@ export default function UserPage({ userRank }: UserPageProps) {
             </div>
             {currentCourse.ratingChanges?.length ? (
               <RatingChart
+                key={currentCourse.courseId}
                 ratingChanges={currentCourse.ratingChanges}
-                minRating={currentCourse.minRating}
-                maxRating={currentCourse.maxRating}
               />
             ) : (
               <p className="text-sm text-muted-foreground">
