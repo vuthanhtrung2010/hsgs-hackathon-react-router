@@ -28,6 +28,8 @@ export interface Course {
   minRating: number;
   maxRating: number;
   ratingChanges: {
+    quizName?: string;
+    change?: number;
     date: string;
     rating: number;
   }[];

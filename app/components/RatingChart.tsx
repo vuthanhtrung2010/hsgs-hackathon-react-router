@@ -11,7 +11,12 @@ export default function RatingChart({
   const points = useMemo(
     () =>
       ratingChanges
-        .map(({ date, rating }) => ({ x: new Date(date).getTime(), y: rating }))
+        .map(({ date, rating, quizName, change }) => ({
+          x: new Date(date).getTime(),
+          y: rating,
+          quizName,
+          change,
+        }))
         .filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))
         .sort((a, b) => a.x - b.x),
     [ratingChanges],
@@ -56,22 +61,40 @@ export default function RatingChart({
             <table className="w-full text-right tabular-nums">
               <thead className="sticky top-0 bg-card">
                 <tr>
-                  <th className="text-left">Date</th>
+                  <th className="text-left">
+                    {points.some((p) => p.quizName) ? "Quiz and date" : "Date"}
+                  </th>
                   <th>Rating</th>
                   <th>Change</th>
                 </tr>
               </thead>
               <tbody>
                 {points
-                  .map(({ x, y }, i) => {
-                    const delta = i ? y - points[i - 1].y : null;
+                  .map(({ x, y, quizName, change }, i) => {
+                    const delta = change ?? (i ? y - points[i - 1].y : null);
                     return (
                       <tr key={i} className="border-t">
-                        <td className="py-2 text-left">
-                          {new Date(x).toLocaleString()}
+                        <td className="py-2 pr-3 text-left wrap-anywhere">
+                          {quizName && (
+                            <div className="font-medium">{quizName}</div>
+                          )}
+                          <time
+                            className="text-xs text-muted-foreground"
+                            dateTime={new Date(x).toISOString()}
+                          >
+                            {new Date(x).toLocaleString()}
+                          </time>
                         </td>
                         <td>{y}</td>
-                        <td>
+                        <td
+                          className={
+                            delta
+                              ? delta > 0
+                                ? "pl-3 text-green-700 dark:text-green-400"
+                                : "pl-3 text-red-600 dark:text-red-400"
+                              : "pl-3"
+                          }
+                        >
                           {delta === null
                             ? "—"
                             : delta > 0

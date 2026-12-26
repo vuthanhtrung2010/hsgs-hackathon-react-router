@@ -29,7 +29,7 @@ Chart.register(
   zoom,
 );
 
-type Point = { x: number; y: number };
+type Point = { x: number; y: number; change?: number };
 const tiers = [
   { start: thresholds.newbieThreshold, color: "#94a3b8" },
   { start: thresholds.amateurThreshold, color: "#49d784" },
@@ -131,7 +131,8 @@ export default function RatingPlot({ points }: { points: Point[] }) {
         callbacks: {
           label({ dataIndex: i }) {
             const value = points[i].y;
-            const delta = i ? value - points[i - 1].y : null;
+            const delta =
+              points[i].change ?? (i ? value - points[i - 1].y : null);
             const change =
               delta === null ? "" : ` (${delta > 0 ? "+" : ""}${delta})`;
             return [`Rating  ${value}${change}`, getRatingTitle(value)];
