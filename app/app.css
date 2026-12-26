@@ -155,10 +155,6 @@ html.dark {
   }
 }
 
-.home-hero {
-  background: radial-gradient(ellipse at 78% 35%, color-mix(in srgb, var(--primary) 8%, transparent), transparent 60%);
-}
-
 .animated-gradient-text {
   color: var(--primary);
 }

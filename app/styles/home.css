@@ -1,0 +1,45 @@
+.home-hero {
+  background: linear-gradient(
+    125deg,
+    var(--card) 10%,
+    color-mix(in srgb, var(--primary) 11%, var(--card))
+  );
+}
+.home-action {
+  font-weight: 700;
+}
+.home-action:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .study-friends,
+  .study-check,
+  .study-pencil {
+    animation: study-float 5s ease-in-out infinite;
+  }
+  .study-check {
+    animation-delay: -2s;
+  }
+  .study-pencil {
+    animation-delay: -3s;
+  }
+  .study-sparkles {
+    animation: twinkle 3s ease-in-out infinite;
+  }
+  @keyframes study-float {
+    50% {
+      translate: 0 -7px;
+    }
+  }
+  @keyframes twinkle {
+    50% {
+      opacity: 0.5;
+    }
+  }
+}
+@media (max-width: 379px) {
+  .home-action {
+    width: 100%;
+  }
+}

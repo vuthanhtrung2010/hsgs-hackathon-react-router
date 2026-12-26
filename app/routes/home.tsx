@@ -1,173 +1,344 @@
-import type { Route } from "./+types/home";
+import { useRef, useState } from "react";
 import { Link } from "react-router";
+import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
-  BookOpen,
-  Brain,
-  Clock,
-  Target,
-  Zap,
-  Users,
-  Shield,
-  Bell,
-  CreditCard,
-  ArrowRight,
-  Sparkles,
-  Check,
-} from "lucide-react";
+  HighestStreakIcon,
+  PeakDayIcon,
+  ActiveDaysIcon,
+} from "~/components/ActivityStatIcons";
+import StreakFlame from "~/components/StreakFlame";
+import StudyScene from "~/components/StudyScene";
+import "~/styles/home.css";
+import { Config } from "~/config";
 
-export function meta({}: Route.MetaArgs) {
+export function meta() {
+  const title = "HSGS | Practice quizzes and class leaderboards";
+  const description =
+    "Find practice quizzes by topic and difficulty, follow rating changes and see class standings on HSGS. Try three sample questions without signing in.";
   return [
-    { title: "HSGS: Hackathon 2025 - AI-Powered Exercise Generation" },
-    {
-      name: "description",
-      content:
-        "Generate high-quality exercises and quizzes across multiple subjects with AI. Perfect for exam preparation and reducing teaching workload.",
-    },
+    { title },
+    { name: "description", content: description },
+    { tagName: "link", rel: "canonical", href: Config.siteURL + "/" },
+    { tagName: "link", rel: "icon", href: "/favicon.ico" },
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:type", content: "website" },
+    { property: "og:url", content: Config.siteURL + "/" },
+    { property: "og:image", content: Config.siteURL + "/hsgs-quiz.png" },
+    { name: "twitter:card", content: "summary_large_image" },
   ];
 }
 
-export default function Home() {
-  const features: Array<{
-    icon: typeof Brain;
-    title: string;
-    description: string;
-    badge?: string;
-  }> = [
-    {
-      icon: Brain,
-      title: "AI-Powered Generation",
-      description:
-        "Generate exercises with high accuracy using advanced AI algorithms tailored to your curriculum.",
-    },
-    {
-      icon: BookOpen,
-      title: "Multiple Subjects",
-      description:
-        "Support for various subjects and topics, covering all your educational needs.",
-    },
-    {
-      icon: Target,
-      title: "Exam Preparation",
-      description:
-        "Create targeted practice materials to help students prepare effectively for tests and examinations.",
-    },
-    {
-      icon: Clock,
-      title: "Time-Saving",
-      description:
-        "Dramatically reduce the time teachers spend creating exercises and quizzes.",
-    },
-    {
-      icon: Users,
-      title: "Reduce Human Resources",
-      description:
-        "Minimize the workload on educators while maintaining high-quality educational content.",
-    },
-    {
-      icon: Zap,
-      title: "Quick & Efficient",
-      description:
-        "Generate comprehensive exercise sets in seconds, not hours.",
-    },
-    {
-      icon: Shield,
-      title: "Security & Privacy",
-      description:
-        "Admin-only access to leaderboards and announcements. Secure role-based access control for sensitive features.",
-    },
-    {
-      icon: Bell,
-      title: "Parent Notifications",
-      description:
-        "Coming soon: Automatic notifications to parents about student debts and payment reminders.",
-      badge: "Coming Soon",
-    },
-    {
-      icon: CreditCard,
-      title: "Debt Management",
-      description:
-        "Coming soon: Advanced tracking and management of student payment obligations with automated reminder system.",
-      badge: "Coming Soon",
-    },
-  ];
+const benefits = [
+  {
+    Icon: PeakDayIcon,
+    title: "Find the right challenge",
+    copy: "Filter problems by course, topic and difficulty.",
+  },
+  {
+    Icon: StreakFlame,
+    title: "Keep a streak going",
+    copy: "Complete a quiz each day to keep the flame lit.",
+  },
+  {
+    Icon: HighestStreakIcon,
+    title: "Climb the leaderboard",
+    copy: "Compare ratings and explore classmates’ quiz histories.",
+  },
+];
+
+const questions = [
+  {
+    topic: "Algebra",
+    prompt: "If 2x + 8 = 20, what is x?",
+    answers: ["4", "6", "8", "10"],
+    correct: 1,
+    reason:
+      "Subtract 8 from both sides to get 2x = 12. Divide by 2 to get x = 6.",
+  },
+  {
+    topic: "Vocabulary",
+    prompt: "Which word means “eager to learn”?",
+    answers: ["Curious", "Careful", "Certain", "Calm"],
+    correct: 0,
+    reason: "A curious person wants to discover how things work.",
+  },
+  {
+    topic: "Patterns",
+    prompt: "What comes next in the pattern 3, 7, 15, 31, …?",
+    answers: ["47", "61", "62", "63"],
+    correct: 3,
+    reason:
+      "Each step doubles the previous number and adds 1. That gives 31 × 2 + 1 = 63.",
+  },
+];
+
+function QuickQuiz() {
+  const panel = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const [choice, setChoice] = useState<number | null>(null);
+  const [score, setScore] = useState(0);
+  const question = questions[index];
+  const answered = choice !== null;
 
   return (
-    <div>
-      <section className="home-hero border-b border-border">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-24">
-          <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary">
-              <Sparkles className="size-3.5" aria-hidden="true" />
-              Built for educators. Powered by AI.
+    <section
+      id="quick-quiz"
+      aria-labelledby="quiz-heading"
+      className="mx-auto grid max-w-6xl scroll-mt-20 items-center gap-7 px-5 py-14 sm:px-6 lg:grid-cols-[4fr_6fr] lg:gap-20 lg:py-24"
+    >
+      <div>
+        <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.16em] text-primary">
+          Quick quiz
+        </p>
+        <h2
+          id="quiz-heading"
+          className="text-balance text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl"
+        >
+          Can you get all three?
+        </h2>
+        <p className="mt-4 max-w-md text-pretty leading-relaxed text-muted-foreground">
+          Try a little algebra, vocabulary and pattern spotting. Get an
+          explanation after every answer.
+        </p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          This warm-up won’t change any ratings.
+        </p>
+      </div>
+      <div
+        ref={panel}
+        tabIndex={-1}
+        role="group"
+        aria-label={question?.prompt ?? "Quiz results"}
+        className="scroll-mt-24 rounded-3xl border border-b-4 bg-card p-5 sm:p-8 focus-visible:outline-primary"
+      >
+        {question ? (
+          <>
+            <div className="flex items-center justify-between text-sm font-bold text-primary">
+              <span>{question.topic}</span>
+              <span className="text-muted-foreground">
+                {index + 1} / {questions.length}
+              </span>
             </div>
-            <h1 className="max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl lg:text-6xl">
-              Less time creating.<br /><span className="text-primary">More time teaching.</span>
-            </h1>
-            <p className="mt-6 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">
-              Turn your curriculum into thoughtful exercises and quizzes with AI.
-              Create quality practice materials and give every lesson more room to grow.
+            <div className="mt-3 flex gap-1.5" aria-hidden>
+              {questions.map((item, i) => (
+                <div
+                  key={item.topic}
+                  className={`h-2 flex-1 rounded-full ${i <= index ? "bg-primary" : "bg-muted"}`}
+                />
+              ))}
+            </div>
+            <fieldset className="mt-6 min-w-0">
+              <legend
+                aria-live="polite"
+                className="mb-5 text-xl font-bold tracking-tight sm:text-2xl"
+              >
+                {question.prompt}
+              </legend>
+              <div className="grid grid-cols-2 gap-3">
+                {question.answers.map((answer, i) => {
+                  const correct = answered && question.correct === i;
+                  const wrong = choice === i && !correct;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      disabled={answered}
+                      onClick={() => {
+                        setChoice(i);
+                        if (i === question.correct) setScore(score + 1);
+                      }}
+                      className={`flex min-h-14 items-center justify-center gap-2 rounded-xl border-2 border-b-4 px-2 text-base font-bold transition-colors focus-visible:outline-primary ${correct ? "border-green-500 bg-green-500/10 text-green-800 dark:text-green-300" : wrong ? "border-red-400 bg-red-400/10 text-red-700 dark:text-red-300" : answered ? "text-muted-foreground" : "hover:border-primary hover:bg-primary/5 active:translate-y-0.5"}`}
+                    >
+                      {answer}
+                      {correct && (
+                        <Check aria-label="Correct answer" className="size-5" />
+                      )}
+                      {wrong && (
+                        <X aria-label="Incorrect answer" className="size-5" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <div role="status">
+              {answered && (
+                <p className="mt-5 text-sm leading-relaxed">
+                  <strong>
+                    {choice === question.correct
+                      ? "That’s right!"
+                      : `The answer is ${question.answers[question.correct]}.`}
+                  </strong>{" "}
+                  {question.reason}
+                </p>
+              )}
+            </div>
+            {answered && (
+              <Button
+                className="mt-4 w-full"
+                onClick={() => {
+                  setIndex(index + 1);
+                  setChoice(null);
+                  panel.current?.focus();
+                }}
+              >
+                {index + 1 === questions.length
+                  ? "See results"
+                  : "Next question"}
+                <ArrowRight aria-hidden />
+              </Button>
+            )}
+          </>
+        ) : (
+          <div className="py-4 text-center">
+            <HighestStreakIcon className="mx-auto size-20" />
+            <h3 role="status" className="mt-2 text-3xl font-extrabold">
+              {score} out of {questions.length} correct
+            </h3>
+            <p className="my-4 text-muted-foreground">
+              {score === questions.length
+                ? "Perfect round! Ready for a bigger challenge?"
+                : "Try another round or explore the problem library."}
             </p>
-            <Button asChild size="lg" className="mt-8 h-12 gap-3 px-6">
-              <Link to="/problems">Browse Problems <ArrowRight aria-hidden="true" /></Link>
-            </Button>
-            <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5"><Check className="size-3.5 text-primary" aria-hidden="true" /> Multiple subjects</span>
-              <span className="flex items-center gap-1.5"><Check className="size-3.5 text-primary" aria-hidden="true" /> Curriculum-aligned practice</span>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIndex(0);
+                  setChoice(null);
+                  panel.current?.focus();
+                  setScore(0);
+                }}
+              >
+                <RotateCcw aria-hidden />
+                Try again
+              </Button>
+              <Button asChild>
+                <Link to="/problems">
+                  Browse problems
+                  <ArrowRight aria-hidden />
+                </Link>
+              </Button>
             </div>
           </div>
+        )}
+      </div>
+    </section>
+  );
+}
 
-          {/* Decorative worksheet illustrates the kind of practice educators can create. */}
-          <div aria-hidden="true" className="relative mx-auto w-full max-w-md rounded-3xl border border-primary/10 bg-secondary/50 p-4 sm:p-7">
-            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-lg shadow-primary/5">
-              <div className="flex items-center justify-between border-b border-border px-5 py-4">
-                <div className="flex items-center gap-2 text-sm font-semibold"><BookOpen className="size-4 text-primary" /> Your next great lesson</div>
-                <span className="rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">PREVIEW</span>
-              </div>
-              <div className="space-y-5 p-5 sm:p-6">
-                <div className="flex items-center gap-2 text-xs text-muted-foreground"><span className="size-1.5 rounded-full bg-primary" /> Mathematics <span> / </span> Algebra</div>
-                <div><p className="text-lg font-semibold tracking-tight">A little practice.<br />A deeper understanding.</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">A sample exercise, ready for a curious mind.</p></div>
-                <div className="rounded-xl border border-border bg-background px-4 py-5 text-center font-mono text-xl tracking-wide">2x + 8 = 20</div>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  {["A.  x = 4", "B.  x = 6", "C.  x = 8", "D.  x = 10"].map((answer, index) => (
-                    <div key={answer} className={`flex items-center justify-between rounded-lg border px-3 py-3 ${index === 1 ? "border-primary/30 bg-primary/5 font-medium text-primary" : "border-border text-muted-foreground"}`}>
-                      {answer}{index === 1 && <Check className="size-3.5" />}
-                    </div>
-                  ))}
-                </div>
-                <div className="flex items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground"><Sparkles className="size-3.5 text-primary" /> Thoughtful exercises. In a fraction of the time.</div>
-              </div>
+export default function Home() {
+  return (
+    <>
+      <section
+        aria-labelledby="home-heading"
+        className="home-hero overflow-hidden"
+      >
+        <div className="mx-auto grid max-w-6xl items-center px-5 pt-12 sm:px-6 lg:grid-cols-[1fr_1fr] lg:py-16 xl:py-20">
+          <div className="relative z-10 text-center lg:text-left">
+            <h1
+              id="home-heading"
+              className="text-[clamp(2.1rem,10.8vw,4.6rem)] font-extrabold leading-[1.08] tracking-[-0.055em] lg:text-[clamp(3.6rem,5.6vw,4.6rem)]"
+            >
+              Small quizzes.
+              <br />
+              <span className="relative inline-block text-primary">
+                Big progress.
+                <svg
+                  aria-hidden
+                  viewBox="0 0 240 16"
+                  className="absolute top-[96%] right-0 w-[73%]"
+                  fill="none"
+                >
+                  <path
+                    d="M4 12Q104 -4 236 9Q164 2 58 12"
+                    stroke="#ffbc0a"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </h1>
+            <p className="mx-auto mt-8 max-w-[29rem] text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg lg:mx-0 lg:pr-7 xl:pr-0">
+              Find a quiz on HSGS and complete it on Canvas. Track your streak,
+              see your rating change and climb the class leaderboard.
+            </p>
+            <div className="mt-7 flex flex-wrap justify-center gap-3 sm:gap-4 lg:justify-start">
+              <Button
+                asChild
+                size="lg"
+                className="home-action group h-12 bg-[#6741d8] px-4 text-white shadow-[0_4px_0_#4626a2] hover:bg-[#5932cd] sm:h-13 sm:text-base"
+              >
+                <a href="#quick-quiz">
+                  Try a quick quiz{" "}
+                  <ArrowRight
+                    aria-hidden
+                    className="motion-safe:transition-transform group-hover:translate-x-1"
+                  />
+                </a>
+              </Button>
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="home-action h-12 bg-card px-4 shadow-[0_4px_0_var(--border)] sm:h-13 sm:px-6 sm:text-base"
+              >
+                <Link to="/problems">Browse problems</Link>
+              </Button>
             </div>
+            <p className="mt-5 text-sm text-muted-foreground">
+              Three sample questions. No sign-in needed.
+            </p>
+          </div>
+          <div className="mx-auto mt-6 w-full max-w-md sm:mt-3 lg:mt-0 lg:max-w-none lg:scale-105">
+            <StudyScene />
           </div>
         </div>
       </section>
-
-      <section className="mx-auto max-w-6xl px-5 py-16 sm:px-6 sm:py-20">
-        <div className="mb-10 max-w-2xl">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.16em] text-primary">Designed around your classroom</p>
-          <h2 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">Everything you need. More time for what matters.</h2>
-          <p className="mt-3 text-base leading-relaxed text-muted-foreground">Built for educators, optimized for learning, powered by AI.</p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {features.map((feature) => (
-            <article key={feature.title} className="min-w-0 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary/30 sm:p-6">
-              <div className="mb-5 flex items-center justify-between gap-2">
-                <span className="flex size-10 items-center justify-center rounded-xl bg-secondary text-secondary-foreground"><feature.icon className="size-5" aria-hidden="true" /></span>
-                {feature.badge && <span className="rounded-full border border-border px-2.5 py-1 text-xs font-medium text-muted-foreground">Coming soon</span>}
+      <section aria-label="Practice on HSGS" className="border-y bg-card">
+        <div className="mx-auto grid max-w-6xl gap-6 px-5 py-8 sm:px-6 md:grid-cols-3 md:py-10 lg:gap-10">
+          {benefits.map(({ Icon, title, copy }) => (
+            <div key={title} className="flex gap-4 md:flex-col lg:flex-row">
+              <Icon className="size-12 shrink-0 lg:size-14" />
+              <div>
+                <h2 className="font-extrabold tracking-tight lg:text-lg">
+                  {title}
+                </h2>
+                <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">
+                  {copy}
+                </p>
               </div>
-              <h3 className="text-base font-semibold tracking-tight">{feature.title}</h3>
-              <p className="mt-2 text-pretty text-sm leading-relaxed text-muted-foreground">{feature.description.replace("Coming soon: ", "")}</p>
-            </article>
+            </div>
           ))}
         </div>
       </section>
-
-      <section className="mx-auto max-w-6xl px-5 pb-16 sm:px-6 sm:pb-20">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-primary/10 bg-secondary/60 p-6 sm:p-10 md:flex-row md:items-center">
-          <div><h2 className="text-2xl font-semibold tracking-tight">Make room for better learning.</h2><p className="mt-2 max-w-lg text-sm leading-relaxed text-muted-foreground">Your next lesson starts with a great set of exercises.</p></div>
-          <Button asChild size="lg" className="h-12 shrink-0 gap-3"><Link to="/problems">Explore Problems <ArrowRight aria-hidden="true" /></Link></Button>
+      <QuickQuiz />
+      <section className="mx-auto max-w-6xl px-5 pb-14 sm:px-6 lg:pb-20">
+        <div className="flex flex-wrap items-center gap-6 rounded-3xl bg-secondary p-6 sm:p-10">
+          <ActiveDaysIcon className="size-16" />
+          <div className="min-w-0 flex-1 basis-64">
+            <h2 className="text-2xl font-extrabold tracking-tight">
+              Teaching a class?
+            </h2>
+            <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-secondary-foreground sm:text-base">
+              Generate math exercises, share announcements and follow class
+              progress from the teacher dashboard.
+            </p>
+          </div>
+          <Button asChild size="lg" className="group">
+            <Link to="/login">
+              Teacher login{" "}
+              <ArrowRight
+                aria-hidden
+                className="motion-safe:transition-transform group-hover:translate-x-1"
+              />
+            </Link>
+          </Button>
         </div>
       </section>
-    </div>
+    </>
   );
 }

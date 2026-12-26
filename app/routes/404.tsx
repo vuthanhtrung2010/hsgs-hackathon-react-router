@@ -9,8 +9,12 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { MagicCard } from "~/components/magicui/magic-card";
-import { Link, useNavigate } from "react-router";
+import { data, Link, useNavigate } from "react-router";
 import { Home, ArrowLeft, Construction } from "lucide-react";
+
+export function loader() {
+  return data(null, { status: 404 });
+}
 
 export default function NotFound() {
   const { theme } = useTheme();
