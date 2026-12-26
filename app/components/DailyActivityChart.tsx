@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { BarChart3, LineChart } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useTheme } from "~/components/ThemeProvider";
-import StreakFlame from "~/components/StreakFlame";
 import {
   ActiveDaysIcon,
   HighestStreakIcon,
@@ -245,14 +244,14 @@ export default function DailyActivityChart({
     chartsModule && (chartView === "bar" ? chartsModule.Bar : chartsModule.Line);
 
   return (
-    <div className="bg-card border rounded-lg p-6 min-w-0">
+    <div className="bg-card border rounded-2xl p-4 sm:p-6 min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
         <div>
-          <h2 className="text-xl font-semibold">
-            Daily Activity{courseName ? ` - ${courseName}` : ""}
+          <h2 className="text-xl font-bold">
+            Daily activity{courseName ? ` - ${courseName}` : ""}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Quizzes completed per day to track consistency
+            Quizzes completed per day
           </p>
         </div>
 
@@ -317,45 +316,30 @@ export default function DailyActivityChart({
       </div>
 
       {/* Summary stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-5">
-        <div className="rounded-lg bg-muted/40 px-3 py-2.5 flex items-center gap-2.5">
-          <QuizzesIcon className="size-7 shrink-0" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+        <div className="rounded-xl bg-muted/50 px-2 sm:px-4 py-3 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-3">
+          <QuizzesIcon className="size-9 sm:size-11 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">Quizzes</div>
-            <div className="text-lg font-semibold leading-tight tabular-nums">
+            <div className="text-xl font-bold leading-tight tabular-nums">
               {activity.totalQuizzes}
             </div>
           </div>
         </div>
-        <div className="rounded-lg bg-muted/40 px-3 py-2.5 flex items-center gap-2.5">
-          <ActiveDaysIcon className="size-7 shrink-0" />
+        <div className="rounded-xl bg-muted/50 px-2 sm:px-4 py-3 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-3">
+          <ActiveDaysIcon className="size-9 sm:size-11 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">Active days</div>
-            <div className="text-lg font-semibold leading-tight tabular-nums">
+            <div className="text-xl font-bold leading-tight tabular-nums">
               {activity.activeDays}
             </div>
           </div>
         </div>
-        <div className="rounded-lg bg-muted/40 px-3 py-2.5 flex items-center gap-2.5">
-          <StreakFlame
-            active={activity.currentStreak > 0}
-            className="size-7 shrink-0"
-          />
+        <div className="rounded-xl bg-muted/50 px-2 sm:px-4 py-3 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-3">
+          <HighestStreakIcon className="size-9 sm:size-11 shrink-0" />
           <div className="min-w-0">
-            <div className="text-xs text-muted-foreground">Current streak</div>
-            <div className="text-lg font-semibold leading-tight tabular-nums">
-              {activity.currentStreak}{" "}
-              <span className="text-xs font-normal text-muted-foreground">
-                {activity.currentStreak === 1 ? "day" : "days"}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="rounded-lg bg-muted/40 px-3 py-2.5 flex items-center gap-2.5">
-          <HighestStreakIcon className="size-7 shrink-0" />
-          <div className="min-w-0">
-            <div className="text-xs text-muted-foreground">Highest streak</div>
-            <div className="text-lg font-semibold leading-tight tabular-nums">
+            <div className="text-xs text-muted-foreground">Best streak</div>
+            <div className="text-xl font-bold leading-tight tabular-nums">
               {activity.longestStreak}{" "}
               <span className="text-xs font-normal text-muted-foreground">
                 {activity.longestStreak === 1 ? "day" : "days"}
@@ -364,19 +348,19 @@ export default function DailyActivityChart({
           </div>
         </div>
         <div
-          className="col-span-2 sm:col-span-1 rounded-lg bg-muted/40 px-3 py-2.5 flex items-center gap-2.5"
+          className="rounded-xl bg-muted/50 px-2 sm:px-4 py-3 flex flex-col sm:flex-row items-center text-center sm:text-left gap-2 sm:gap-3"
           title={
             activity.peakDay
               ? `${activity.peakDay.count} ${activity.peakDay.count === 1 ? "quiz" : "quizzes"} on ${format(parseISO(activity.peakDay.date), "EEEE, MMM d, yyyy")}`
               : "No quizzes in this period"
           }
         >
-          <PeakDayIcon className="size-7 shrink-0" />
+          <PeakDayIcon className="size-9 sm:size-11 shrink-0" />
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">Most in a day</div>
             {activity.peakDay ? (
               <div className="flex flex-wrap items-baseline gap-x-1.5 leading-tight">
-                <span className="text-lg font-semibold tabular-nums">
+                <span className="text-xl font-bold tabular-nums">
                   {activity.peakDay.count}
                 </span>
                 <span className="text-[11px] text-muted-foreground truncate">
@@ -384,7 +368,7 @@ export default function DailyActivityChart({
                 </span>
               </div>
             ) : (
-              <div className="text-lg font-semibold leading-tight text-muted-foreground">
+              <div className="text-xl font-bold leading-tight text-muted-foreground">
                 —
               </div>
             )}

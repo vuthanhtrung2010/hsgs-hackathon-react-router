@@ -23,8 +23,8 @@ export default function RecommendationsPanel({
 }: RecommendationsProps) {
   if (!recommendations || recommendations.length === 0) {
     return (
-      <div className="bg-card border rounded-lg p-6 h-fit">
-        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+      <div className="bg-card border rounded-2xl p-4 sm:p-6 h-fit">
+        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
           <FontAwesomeIcon icon={faLightbulb} className="text-yellow-500" />
           Recommendations
         </h2>
@@ -43,8 +43,8 @@ export default function RecommendationsPanel({
   );
 
   return (
-    <div className="bg-card border rounded-lg p-6 h-fit">
-      <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+    <div className="bg-card border rounded-2xl p-4 sm:p-6 h-fit">
+      <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
         <FontAwesomeIcon icon={faLightbulb} className="text-yellow-500" />
         Recommended Problems
       </h2>

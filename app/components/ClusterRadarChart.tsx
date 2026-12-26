@@ -86,14 +86,14 @@ export default function ClusterRadarChart({
   // Show a message when no skills data is available
   if (!hasSkillsData) {
     return (
-      <div className="bg-card border rounded-lg p-6">
+      <div className="bg-card border rounded-2xl p-4 sm:p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-semibold">Skills Analysis</h2>
+          <h2 className="text-xl font-bold">Skills Analysis</h2>
           <div className="text-sm text-muted-foreground">
             Avg: <span className="font-bold text-muted-foreground">N/A</span>
           </div>
         </div>
-        <div className="w-full h-[400px] flex items-center justify-center">
+        <div className="w-full py-8 flex items-center justify-center">
           <div className="text-center text-muted-foreground">
             <p className="text-lg mb-2">No skills data available</p>
             <p className="text-sm">
@@ -106,9 +106,9 @@ export default function ClusterRadarChart({
   }
 
   return (
-    <div className="bg-card border rounded-lg p-6 min-w-0">
+    <div className="bg-card border rounded-2xl p-4 sm:p-6 min-w-0">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-semibold">Skills Analysis</h2>
+        <h2 className="text-xl font-bold">Skills Analysis</h2>
         <div className="text-sm text-muted-foreground">
           Avg:{" "}
           <span

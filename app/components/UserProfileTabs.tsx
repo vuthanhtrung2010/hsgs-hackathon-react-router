@@ -45,13 +45,13 @@ export default function UserProfileTabs({
             key={id}
             to={path(userId)}
             aria-current={isActive ? "page" : undefined}
-            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 border-b-2 px-1 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors ${
               isActive
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
             }`}
           >
-            <Icon className="size-4" aria-hidden="true" />
+            <Icon className="hidden sm:block size-4" aria-hidden="true" />
             <span>{label}</span>
           </Link>
         );
