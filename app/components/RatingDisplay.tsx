@@ -1,3 +1,4 @@
+import { useId } from "react";
 import {
   getRatingClass,
   getRatingTitle,
@@ -55,6 +56,7 @@ export default function RatingDisplay({
   className = "",
   thresholds,
 }: RatingDisplayProps) {
+  const iconId = useId();
   const ratingClass = getRatingClass(rating, thresholds);
   const ratingTitle = getRatingTitle(rating, thresholds);
 
@@ -78,7 +80,7 @@ export default function RatingDisplay({
             <svg className="rate-box rate-admin" viewBox="0 0 16 16">
               <defs>
                 <linearGradient
-                  id={`rate-admin-grad-${rating}`}
+                  id={`rate-admin-grad-${iconId}`}
                   x1="0%"
                   y1="0%"
                   x2="100%"
@@ -115,21 +117,21 @@ export default function RatingDisplay({
                 cy="8"
                 r="7"
                 fill="none"
-                stroke={`url(#rate-admin-grad-${rating})`}
+                stroke={`url(#rate-admin-grad-${iconId})`}
                 strokeWidth="1.8"
               />
               <circle
                 cx="8"
                 cy="8"
                 r="3"
-                fill={`url(#rate-admin-grad-${rating})`}
+                fill={`url(#rate-admin-grad-${iconId})`}
               />
             </svg>
           ) : ratingClass === "rate-target" ? (
             <svg className="rate-box rate-target" viewBox="0 0 16 16">
               <defs>
                 <linearGradient
-                  id={`rate-target-grad-${rating}`}
+                  id={`rate-target-grad-${iconId}`}
                   x1="0%"
                   y1="100%"
                   x2="100%"
@@ -158,26 +160,26 @@ export default function RatingDisplay({
                 cy="8"
                 r="7"
                 fill="none"
-                stroke={`url(#rate-target-grad-${rating})`}
+                stroke={`url(#rate-target-grad-${iconId})`}
                 strokeWidth="1.8"
               />
               <circle
                 cx="8"
                 cy="8"
                 r="3"
-                fill={`url(#rate-target-grad-${rating})`}
+                fill={`url(#rate-target-grad-${iconId})`}
               />
             </svg>
           ) : (
             <svg className={`rate-box ${ratingClass}`} viewBox="0 0 16 16">
               <defs>
-                <clipPath id={`rating-clip-${rating}`}>
+                <clipPath id={`rating-clip-${iconId}`}>
                   <circle cx="8" cy="8" r="7" />
                 </clipPath>
               </defs>
               <circle cx="8" cy="8" r="7"></circle>
               <path
-                clipPath={`url(#rating-clip-${rating})`}
+                clipPath={`url(#rating-clip-${iconId})`}
                 d={`M0 ${startY}h16v${fillHeight}h-16z`}
               />
             </svg>

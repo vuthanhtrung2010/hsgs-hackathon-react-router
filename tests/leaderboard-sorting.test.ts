@@ -1,5 +1,9 @@
 import { describe, expect, it } from "bun:test";
-import { sortLeaderboardUsers, type LeaderboardUser } from "../app/lib/leaderboard-utils.js";
+import {
+  filterLeaderboardUsers,
+  sortLeaderboardUsers,
+  type LeaderboardUser,
+} from "../app/lib/leaderboard-utils.js";
 
 describe("sortLeaderboardUsers", () => {
   const sampleUsers: LeaderboardUser[] = [
@@ -56,5 +60,21 @@ describe("sortLeaderboardUsers", () => {
   it("sorts by debt ascending", () => {
     const sorted = sortLeaderboardUsers(sampleUsers, "debt", "asc");
     expect(sorted.map((u) => u.name)).toEqual(["Alice", "Bob", "Charlie"]);
+  });
+});
+
+describe("public leaderboard search", () => {
+  const students = [
+    { id: 108, name: "Đặng Thanh Hà", shortName: "DTH" },
+    { id: "B92", name: "Minh Anh", shortName: "MA" },
+  ] as LeaderboardUser[];
+
+  it("finds Vietnamese names without accents, short names and IDs", () => {
+    for (const query of ["  dang thanh ha ", "Hà", "DTH", "108"]) {
+      expect(filterLeaderboardUsers(students, query)).toEqual([students[0]!]);
+    }
+    expect(filterLeaderboardUsers(students, "b92")).toEqual([students[1]!]);
+    expect(filterLeaderboardUsers(students, "missing")).toEqual([]);
+    expect(filterLeaderboardUsers(students, " ")).toEqual(students);
   });
 });

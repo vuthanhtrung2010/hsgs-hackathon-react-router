@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import {
   Trophy,
   Users,
-  BookOpen,
+  Search,
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
@@ -15,6 +15,9 @@ import {
   ArrowUpRight,
   CheckCircle2,
 } from "lucide-react";
+import LeaderboardPodium, { RankMedal } from "./LeaderboardPodium";
+import { QuizzesIcon } from "./ActivityStatIcons";
+import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
 import {
   Popover,
@@ -26,6 +29,7 @@ import RatingDisplay from "~/components/RatingDisplay";
 import NameDisplay from "~/components/NameDisplay";
 import StreakFlame from "~/components/StreakFlame";
 import {
+  filterLeaderboardUsers,
   sortLeaderboardUsers,
   type LeaderboardUser,
   type SortField,
@@ -102,15 +106,36 @@ export default function LeaderboardView({
   const [sortField, setSortField] = useState<SortField>("rating");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [announcementIndex, setAnnouncementIndex] = useState(0);
+  const [search, setSearch] = useState("");
+  const ranked = useMemo(
+    () => sortLeaderboardUsers(users, "rating", "desc"),
+    [users],
+  );
+  const ranks = useMemo(
+    () => new Map(ranked.map((user, index) => [user.id, index + 1])),
+    [ranked],
+  );
+  const leaders = ranked
+    .filter((user) => user.course?.rating > 0 && user.course.rating !== 1500)
+    .slice(0, 3);
   const sortedUsers = useMemo(
-    () => sortLeaderboardUsers(users, sortField, sortOrder),
-    [users, sortField, sortOrder],
+    () =>
+      filterLeaderboardUsers(
+        sortField === "rating" && sortOrder === "desc"
+          ? ranked
+          : sortLeaderboardUsers(ranked, sortField, sortOrder),
+        search,
+      ),
+    [ranked, sortField, sortOrder, search],
   );
   const quizzesCompleted = users.reduce(
     (total, user) => total + (user.course?.quizzesCompleted ?? 0),
     0,
   );
-  const totalPages = Math.max(1, Math.ceil(users.length / USERS_PER_PAGE));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(sortedUsers.length / USERS_PER_PAGE),
+  );
   const page = Math.min(currentPage, totalPages);
   const startIndex = (page - 1) * USERS_PER_PAGE;
   const currentUsers = sortedUsers.slice(
@@ -123,7 +148,7 @@ export default function LeaderboardView({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [users, sortField, sortOrder]);
+  }, [users, sortField, sortOrder, search]);
 
   const handleSort = (field: SortField) => {
     setSortOrder(sortField === field && sortOrder === "desc" ? "asc" : "desc");
@@ -149,22 +174,17 @@ export default function LeaderboardView({
       />
     );
   };
-  const rank = (index: number) => {
-    const position = startIndex + index + 1;
-    return (
+  const rank = (user: LeaderboardUser) =>
+    user.course?.rating > 0 && user.course.rating !== 1500 ? (
+      <RankMedal place={ranks.get(user.id)!} />
+    ) : (
       <span
-        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-sm font-medium tabular-nums ${position === 1 ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : position <= 3 ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"}`}
-        aria-label={`Rank ${position}`}
+        className="inline-block w-7 text-center text-muted-foreground"
+        aria-label="Unranked"
       >
-        {position === 1 ? (
-          <Trophy className="size-4" aria-hidden="true" />
-        ) : (
-          position
-        )}
-        <span className="sr-only">{position === 1 ? "1" : ""}</span>
+        —
       </span>
     );
-  };
   const student = (user: LeaderboardUser) => (
     <Link
       to={`/user/${user.id}`}
@@ -172,7 +192,7 @@ export default function LeaderboardView({
         Math.round(user.course?.rating ?? 1500),
         ratingThresholds,
       )}
-      className="group flex min-h-10 min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+      className="group flex min-h-7 sm:min-h-10 min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
     >
       <span className="min-w-0 break-words text-sm font-medium leading-relaxed group-hover:underline [overflow-wrap:anywhere]">
         <NameDisplay
@@ -209,13 +229,9 @@ export default function LeaderboardView({
             ? "text-orange-500 dark:text-orange-400"
             : "text-muted-foreground font-normal"
         }`}
-        title={
-          isActive
-            ? `${streak}-day streak`
-            : "No active streak"
-        }
+        title={isActive ? `${streak}-day streak` : "No active streak"}
       >
-        <StreakFlame active={isActive} className="size-4 shrink-0" />
+        <StreakFlame active={isActive} className="size-5 shrink-0" />
         {streak}
       </span>
     );
@@ -229,40 +245,44 @@ export default function LeaderboardView({
       ? [{ field: "streak" as const, label: "Streak", className: "w-24" }]
       : []),
     ...(showDebt
-      ? [{ field: "debt" as const, label: "Debt", className: "w-28" }]
+      ? [{ field: "debt" as const, label: "Debt", className: "w-20" }]
       : []),
   ];
 
   return (
-    <div className="leaderboard-view mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
-      <header className="mb-7">
-        <p className="mb-4 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-          <Trophy className="size-4 text-primary" aria-hidden="true" />
-          Leaderboard
-        </p>
-        <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">
-          {title}
-        </h1>
-        <div className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          {subtitle ||
-            "Every exercise is a step forward. See how the class is progressing."}
+    <div className="leaderboard-view mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-8">
+      <header className="relative isolate mb-6 flex flex-col items-center overflow-hidden rounded-3xl border border-primary/15 bg-linear-to-br from-[#f2eeff] to-[#e0dbff] lg:flex-row lg:justify-between lg:px-6 dark:from-[#292344] dark:to-[#3d316f]">
+        {leaders.length > 0 && (
+          <div aria-hidden className="podium-sky absolute inset-0 -z-10" />
+        )}
+        <div className="w-full min-w-0 px-5 pt-6 pb-5 sm:px-8 lg:px-4 lg:py-8">
+          <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-primary">
+            <Trophy
+              className="size-5 text-amber-600 dark:text-amber-400"
+              aria-hidden
+            />
+            Leaderboard
+          </p>
+          <h1 className="wrap-anywhere text-2xl font-extrabold tracking-tight sm:text-4xl">
+            {title}
+          </h1>
+          {subtitle && (
+            <div className="mt-1 text-sm text-muted-foreground">{subtitle}</div>
+          )}
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="size-5 text-primary" aria-hidden />
+              <strong>{users.length.toLocaleString()}</strong>{" "}
+              {users.length === 1 ? "student" : "students"}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <QuizzesIcon className="size-5" />
+              <strong>{quizzesCompleted.toLocaleString()}</strong>{" "}
+              {quizzesCompleted === 1 ? "quiz" : "quizzes"} completed
+            </span>
+          </div>
         </div>
-        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted-foreground">
-          <span className="inline-flex items-center gap-2">
-            <Users className="size-4" aria-hidden="true" />
-            <strong className="font-semibold tabular-nums text-foreground">
-              {users.length.toLocaleString()}
-            </strong>{" "}
-            students
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <BookOpen className="size-4" aria-hidden="true" />
-            <strong className="font-semibold tabular-nums text-foreground">
-              {quizzesCompleted.toLocaleString()}
-            </strong>{" "}
-            quizzes completed
-          </span>
-        </div>
+        {leaders.length > 0 && <LeaderboardPodium leaders={leaders} />}
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -272,7 +292,7 @@ export default function LeaderboardView({
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
             <div>
-              <h2 className="text-sm font-semibold">Class standings</h2>
+              <h2 className="text-lg font-bold">Class standings</h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 {sortField === "rating" && sortOrder === "desc"
                   ? "Highest rated first"
@@ -303,13 +323,37 @@ export default function LeaderboardView({
                 ))}
               </PopoverContent>
             </Popover>
-            <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">
-              {users.length
-                ? `${startIndex + 1}–${Math.min(startIndex + USERS_PER_PAGE, users.length)} of ${users.length}`
-                : "0 students"}
-            </span>
+            <div className="relative w-full sm:w-64">
+              <Search
+                aria-hidden
+                className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                type="search"
+                aria-label="Search by name or ID"
+                placeholder="Search by name or ID"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                className="rounded-xl bg-background pl-9 shadow-none"
+              />
+            </div>
           </div>
-          {users.length === 0 ? (
+          {search.trim() && (
+            <p
+              role="status"
+              className="border-b px-5 py-2 text-xs text-muted-foreground"
+            >
+              {sortedUsers.length} of {users.length} students
+            </p>
+          )}
+          {users.length && !sortedUsers.length ? (
+            <div className="p-8 text-center">
+              <p className="text-sm font-semibold">No matching students</p>
+              <Button variant="link" onClick={() => setSearch("")}>
+                Clear search
+              </Button>
+            </div>
+          ) : users.length === 0 ? (
             <div className="px-5 py-16 text-center">
               <Users
                 className="mx-auto mb-4 size-7 text-muted-foreground"
@@ -324,9 +368,10 @@ export default function LeaderboardView({
           ) : (
             <>
               <div className="hidden overflow-x-auto sm:block">
-                <table className="w-full table-fixed text-sm">
+                <table className="w-full table-fixed text-sm max-xl:[&_td]:px-2 max-xl:[&_th]:px-2">
                   <caption className="sr-only">
-                    Student standings. Rank follows the current sort order.
+                    Student standings. Rank is based on rating across the full
+                    class.
                   </caption>
                   <thead>
                     <tr className="border-b border-border bg-muted/50">
@@ -362,14 +407,14 @@ export default function LeaderboardView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {currentUsers.map((user, index) => (
+                    {currentUsers.map((user) => (
                       <tr
                         key={user.id}
                         data-student-id={user.id}
-                        className="transition-colors hover:bg-secondary"
+                        className="transition-colors hover:bg-primary/5"
                       >
-                        <td className="px-4 py-3 text-center">{rank(index)}</td>
-                        <td className="px-4 py-3">{student(user)}</td>
+                        <td className="px-4 py-2 text-center">{rank(user)}</td>
+                        <td className="px-4 py-2">{student(user)}</td>
                         <td className="px-4 py-3 font-medium">
                           {rating(user)}
                         </td>
@@ -395,35 +440,35 @@ export default function LeaderboardView({
                 className="divide-y divide-border sm:hidden"
                 aria-label="Student standings"
               >
-                {currentUsers.map((user, index) => (
+                {currentUsers.map((user) => (
                   <li
                     key={user.id}
                     data-student-id={user.id}
                     className="flex items-start gap-2 px-3 py-3"
                   >
-                    {rank(index)}
+                    {rank(user)}
                     <div className="min-w-0 flex-1">
                       {student(user)}
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 items-center text-xs text-muted-foreground">
                         <span className="tabular-nums">
                           {(
                             user.course?.quizzesCompleted ?? 0
-                          ).toLocaleString()}
-                        </span>{" "}
-                        quizzes completed
+                          ).toLocaleString()}{" "}
+                          quizzes
+                        </span>
                         {showStreak && (
-                          <span className="ml-3 inline-flex align-middle">
+                          <span className="inline-flex align-middle">
                             {streakBadge(user)}
                           </span>
                         )}
                         {showDebt && (
-                          <span className="ml-3 text-destructive">
+                          <span className="text-destructive">
                             Debt: {(user.course?.debt ?? 0).toLocaleString()}
                           </span>
                         )}
                       </p>
                     </div>
-                    <span className="shrink-0 pt-2.5 text-sm">
+                    <span className="shrink-0 pt-1 text-sm">
                       {rating(user)}
                     </span>
                   </li>
@@ -469,26 +514,10 @@ export default function LeaderboardView({
         </section>
 
         <aside aria-label="Class updates" className="min-w-0 space-y-5">
-          {courseQuote && (
-            <figure className="rounded-2xl border border-primary/10 bg-secondary/50 p-5">
-              <Quote className="mb-3 size-5 text-primary" aria-hidden="true" />
-              <blockquote className="break-words text-base font-medium leading-relaxed text-foreground">
-                {courseQuote}
-              </blockquote>
-              {quoteAuthor && (
-                <figcaption className="mt-4 text-xs text-muted-foreground">
-                  — {quoteAuthor}
-                </figcaption>
-              )}
-            </figure>
-          )}
           <section className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="flex items-center gap-2.5 border-b border-border px-5 py-4">
-              <Megaphone
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <h2 className="text-sm font-semibold">Announcements</h2>
+              <Megaphone className="size-5 text-primary" aria-hidden="true" />
+              <h2 className="font-bold">Announcements</h2>
               {announcements.length > 0 && (
                 <span className="ml-auto text-xs tabular-nums text-muted-foreground">
                   {announcements.length}
@@ -553,41 +582,38 @@ export default function LeaderboardView({
             ) : (
               <div className="px-5 py-6">
                 <p className="text-sm text-muted-foreground">
-                  You’re all caught up.
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  New class announcements will appear here.
+                  No announcements yet.
                 </p>
               </div>
             )}
           </section>
           <section className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="flex items-center gap-2.5 border-b border-border px-5 py-4">
-              <Activity
-                className="size-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <h2 className="text-sm font-semibold">Recent submissions</h2>
+              <Activity className="size-5 text-primary" aria-hidden="true" />
+              <h2 className="font-bold">Recent submissions</h2>
             </div>
             {recentSubmissions.length ? (
               <ul className="divide-y divide-border px-5">
                 {recentSubmissions.map((submission) => (
-                  <li key={submission.id} className="py-4">
-                    <Link
-                      to={`/user/${submission.userId}`}
-                      className="inline-flex min-h-8 max-w-full items-center break-words text-sm font-medium hover:text-primary hover:underline [overflow-wrap:anywhere]"
-                    >
-                      {submission.userName}
-                    </Link>
-                    <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">
-                      {submission.quizName}
-                    </p>
-                    <time
-                      dateTime={dateTime(submission.submittedAt)}
-                      className="mt-2 block text-xs tabular-nums text-muted-foreground"
-                    >
-                      {dateLabel(submission.submittedAt, true)}
-                    </time>
+                  <li key={submission.id} className="flex gap-3 py-3">
+                    <QuizzesIcon className="mt-1 size-6 shrink-0" />
+                    <div className="min-w-0">
+                      <Link
+                        to={`/user/${submission.userId}`}
+                        className="inline-flex max-w-full items-center break-words text-sm font-medium hover:text-primary hover:underline [overflow-wrap:anywhere]"
+                      >
+                        {submission.userName}
+                      </Link>
+                      <p className="mt-0.5 break-words text-xs leading-relaxed text-muted-foreground">
+                        {submission.quizName}
+                      </p>
+                      <time
+                        dateTime={dateTime(submission.submittedAt)}
+                        className="mt-1 block text-xs tabular-nums text-muted-foreground"
+                      >
+                        {dateLabel(submission.submittedAt, true)}
+                      </time>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -598,6 +624,19 @@ export default function LeaderboardView({
               </p>
             )}
           </section>
+          {courseQuote && (
+            <figure className="rounded-2xl border border-primary/10 bg-secondary/50 p-5">
+              <Quote className="mb-3 size-5 text-primary" aria-hidden="true" />
+              <blockquote className="break-words text-base font-medium leading-relaxed text-foreground">
+                {courseQuote}
+              </blockquote>
+              {quoteAuthor && (
+                <figcaption className="mt-4 text-xs text-muted-foreground">
+                  — {quoteAuthor}
+                </figcaption>
+              )}
+            </figure>
+          )}
         </aside>
       </div>
     </div>

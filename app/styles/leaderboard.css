@@ -13,3 +13,14 @@
 .leaderboard-view span.rate-target {
   color: var(--rating-master);
 }
+
+.podium-sky {
+  background: url("/podium-sky.svg") bottom right / min(58%, 680px) 100% no-repeat;
+}
+
+@media (max-width: 1023px) {
+  .podium-sky {
+    background-position: bottom center;
+    background-size: 660px 230px;
+  }
+}

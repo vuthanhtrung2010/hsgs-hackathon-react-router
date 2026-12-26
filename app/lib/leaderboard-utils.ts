@@ -80,3 +80,26 @@ export function sortLeaderboardUsers<T extends LeaderboardUser>(
     return 0;
   });
 }
+
+function normalizeSearch(value: string) {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("đ", "d")
+    .trim();
+}
+
+export function filterLeaderboardUsers(
+  users: LeaderboardUser[],
+  query: string,
+) {
+  const text = normalizeSearch(query);
+  if (!text) return users;
+  return users.filter(
+    (user) =>
+      normalizeSearch(user.name).includes(text) ||
+      normalizeSearch(user.shortName ?? "").includes(text) ||
+      String(user.id).toLowerCase().includes(text),
+  );
+}
