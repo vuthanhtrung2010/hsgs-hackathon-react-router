@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { rememberProfile } from "~/lib/quick-search";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLoaderData } from "react-router";
 import type { IUserData } from "~/lib/server-actions/users";
 import LearningJourney, {
@@ -9,6 +10,7 @@ import { useProfileTheme } from "~/components/ProfileThemes";
 import PracticeOverview from "~/components/PracticeOverview";
 import RatingChart from "~/components/RatingChart";
 import DailyActivityChart from "~/components/DailyActivityChart";
+import CopyProfile from "~/components/CopyProfile";
 import { ProfilePin } from "~/components/ProfilePin";
 import MonthlyRecap from "~/components/MonthlyRecap";
 import RatingDisplay from "~/components/RatingDisplay";
@@ -122,6 +124,11 @@ export default function UserPage({ userRank }: UserPageProps) {
   const userData = useLoaderData<UserProfileLoaderData>();
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
 
+  useEffect(() => {
+    if (userData.id && userData.name)
+      rememberProfile(String(userData.id), userData.name);
+  }, [userData.id, userData.name]);
+
   // Get current course data
   const currentCourse =
     userData?.courses?.find(
@@ -175,9 +182,12 @@ export default function UserPage({ userRank }: UserPageProps) {
             </div>
           )}
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight wrap-anywhere">
-              {userData.name}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="min-w-0 text-2xl sm:text-3xl font-extrabold tracking-tight wrap-anywhere">
+                {userData.name}
+              </h1>
+              <CopyProfile key={userData.id} id={String(userData.id)} />
+            </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span
                 className={`font-semibold ${getRatingClass(userData.rating)}`}
@@ -186,7 +196,7 @@ export default function UserPage({ userRank }: UserPageProps) {
               </span>
               {userData.rating !== 0 && userData.rating !== 1500 && (
                 <span className="flex items-center gap-1.5 text-muted-foreground">
-                  Avg. rating <RatingDisplay rating={userData.rating} />
+                  Avg. rating <RatingDisplay animate rating={userData.rating} />
                 </span>
               )}
               {userRank && <span>Rank #{userRank}</span>}

@@ -1,3 +1,4 @@
+import NotFound from "./components/NotFound";
 import {
   isRouteErrorResponse,
   Links,
@@ -34,7 +35,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             enableSystem
             disableTransitionOnChange
           >
-            <div className="flex flex-col min-h-screen">
+            <div className="flex flex-col min-h-screen pb-[var(--mobile-nav-height)]">
               <Navbar />
               <main className="flex-1">{children}</main>
               <Footer />
@@ -53,7 +54,7 @@ export default function App() {
   return (
     <>
       {page && <NavigationSkeleton page={page} />}
-      <div className="contents" inert={!!page}>
+      <div className="page-content contents" inert={!!page}>
         <Outlet />
       </div>
     </>
@@ -65,12 +66,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let details = "An unexpected error occurred.";
   let stack: string | undefined;
 
+  if (isRouteErrorResponse(error) && error.status === 404) return <NotFound />;
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
+    message = "Error";
+    details = error.statusText || details;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
     stack = error.stack;

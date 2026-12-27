@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useEffect, useRef } from "react";
 import {
   getRatingClass,
   getRatingTitle,
@@ -9,6 +9,7 @@ import "~/styles/rating.css";
 interface RatingDisplayProps {
   rating: number;
   showIcon?: boolean;
+  animate?: boolean;
   className?: string;
   thresholds?: RatingThresholds;
 }
@@ -53,6 +54,7 @@ function RatingProgress({
 export default function RatingDisplay({
   rating,
   showIcon = true,
+  animate = false,
   className = "",
   thresholds,
 }: RatingDisplayProps) {
@@ -186,7 +188,40 @@ export default function RatingDisplay({
           )}
         </>
       )}
-      <span className={`rating ${ratingClass}`}>{rating}</span>
+      <span className={`rating ${ratingClass}`}>
+        {animate ? <RatingCounter key={rating} rating={rating} /> : rating}
+      </span>
     </span>
+  );
+}
+
+function RatingCounter({ rating }: { rating: number }) {
+  const digits = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const node = digits.current;
+    if (!node || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const start = performance.now();
+    let frame: number;
+    function tick(now: number) {
+      const t = Math.min(1, Math.max(0, (now - start) / 550));
+      if (node)
+        node.textContent = String(Math.round(rating * (1 - (1 - t) ** 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [rating]);
+  return (
+    <>
+      <span className="sr-only">{rating}</span>
+      <span
+        aria-hidden
+        ref={digits}
+        className="inline-block tabular-nums text-right"
+        style={{ minWidth: String(rating).length + "ch" }}
+      >
+        {rating}
+      </span>
+    </>
   );
 }

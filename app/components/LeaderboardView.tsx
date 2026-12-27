@@ -1,3 +1,4 @@
+import Mascot from "./Mascot";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import {
@@ -347,6 +348,7 @@ export default function LeaderboardView({
           )}
           {users.length && !matches.length ? (
             <div className="p-8 text-center">
+              <Mascot place={2} className="relative mx-auto mb-3 w-20" />
               <p className="text-sm font-semibold">No matching students</p>
               <Button variant="link" onClick={() => setSearch("")}>
                 Clear search

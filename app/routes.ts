@@ -31,6 +31,7 @@ export default [
   ]),
 
   // API routes
+  route("api/search-problems", "routes/api.search-problems.ts"),
   route(
     "api/announcements/course/:randomizedCourseId",
     "routes/api.announcements.ts",

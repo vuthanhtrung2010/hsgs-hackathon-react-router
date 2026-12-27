@@ -31,3 +31,21 @@
   filter: grayscale(1);
   opacity: 0.56;
 }
+.medal[data-earned="true"] {
+  position: relative;
+}
+.medal button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  border-radius: 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coin {
+    transition: transform 0.24s cubic-bezier(0.22, 1.6, 0.36, 1);
+  }
+  .medal:has(button):is(:hover, :focus-within) .coin {
+    transform: translateY(-4px) rotate(-7deg);
+  }
+}

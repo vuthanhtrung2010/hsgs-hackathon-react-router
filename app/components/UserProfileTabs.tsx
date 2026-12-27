@@ -39,7 +39,7 @@ export default function UserProfileTabs({
   return (
     <nav
       aria-label="User profile sections"
-      className="flex flex-wrap items-center gap-1 border-b border-border"
+      className="flex w-full items-stretch gap-1 rounded-2xl border bg-muted/60 p-1 sm:w-fit"
     >
       {tabs.map(({ id, label, path, icon: Icon }) => {
         const isActive = id === activeTab;
@@ -48,20 +48,26 @@ export default function UserProfileTabs({
             key={id}
             to={path(userId)}
             aria-current={isActive ? "page" : undefined}
-            className={`inline-flex items-center gap-1.5 border-b-2 px-1 sm:px-4 py-2.5 text-xs sm:text-sm font-semibold transition-colors ${
+            className={`inline-flex flex-1 sm:flex-auto flex-col sm:flex-row justify-center items-center gap-1.5 rounded-xl px-1 sm:px-4 py-2.5 text-[11px] min-[380px]:text-xs sm:text-sm font-semibold transition-colors ${
               isActive
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
+                ? "bg-card text-primary shadow-sm ring-1 ring-border"
+                : "text-muted-foreground hover:bg-card/60 hover:text-foreground"
             }`}
           >
             <HugeiconsIcon
               icon={Icon}
               size={17}
               strokeWidth={2}
-              className="hidden sm:block"
+              className={isActive ? "pop-in" : ""}
               aria-hidden="true"
             />
-            <span>{label}</span>
+            {id === "unsolved" ? (
+              <span>
+                Unsolved<span className="hidden sm:inline"> exercises</span>
+              </span>
+            ) : (
+              <span>{label}</span>
+            )}
           </Link>
         );
       })}

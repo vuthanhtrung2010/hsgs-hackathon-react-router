@@ -147,7 +147,25 @@ function DayDetails({
         </div>
       </div>
       {earned.length > 0 && (
-        <div className="grid gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3">
+        <div className="relative overflow-hidden grid gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 hidden motion-safe:block"
+          >
+            {Array.from({ length: 20 }, (_, i) => (
+              <i
+                key={i}
+                className="badge-spark absolute h-2 w-1 rounded-sm"
+                style={{
+                  left: i * 5 + 2 + "%",
+                  animationDelay: ((i * 73) % 300) + "ms",
+                  backgroundColor: ["#eaa017", "#9072fb", "#ef6996", "#13b98c"][
+                    i % 4
+                  ],
+                }}
+              />
+            ))}
+          </div>
           {earned.map((event) => (
             <MilestoneLabel key={event.item.name} event={event} />
           ))}

@@ -1,3 +1,8 @@
+import { Bookmark, useBookmarks } from "~/components/Bookmarks";
+import Mascot from "~/components/Mascot";
+import { problemKey, searchTerms } from "~/lib/quick-search";
+import { HugeiconsIcon } from "@hugeicons/react";
+import BookmarkIcon from "@hugeicons/core-free-icons/Bookmark02Icon";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link } from "react-router";
 import {
@@ -23,7 +28,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  FileSearch,
 } from "lucide-react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
@@ -126,6 +130,16 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
   const [level, setLevel] = useState<(typeof levels)[number][0]>("All levels");
   const [pick, setPick] = useState<Problem>();
   const [searchTerm, setSearchTerm] = useState("");
+  const saved = useBookmarks();
+  const [onlySaved, setOnlySaved] = useState(false);
+  const [storageError, setStorageError] = useState(false);
+  const bookmark = (problem: Problem) => (
+    <Bookmark
+      problem={problem}
+      saved={saved.has(problemKey(problem))}
+      onError={setStorageError}
+    />
+  );
   const [currentPage, setCurrentPage] = useState(1);
   const [sortField, setSortField] = useState<SortField>("rating");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
@@ -216,10 +230,12 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
         ? problems
         : problems.filter((problem) => problemLevel(problem.rating) === level);
 
+    if (onlySaved) filtered = filtered.filter((p) => saved.has(problemKey(p)));
     // Filter by search term
     if (searchTerm) {
-      filtered = filtered.filter((problem) =>
-        problem.name.toLowerCase().includes(searchTerm.toLowerCase()),
+      const matches = searchTerms(searchTerm);
+      filtered = filtered.filter((p) =>
+        matches(p.name, p.course.name, ...(p.type ?? []), String(p.problemId)),
       );
     }
 
@@ -240,6 +256,8 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
     return sortProblems(filtered);
   }, [
     searchTerm,
+    onlySaved,
+    saved,
     level,
     problems,
     sortField,
@@ -255,6 +273,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
     setPick(undefined);
   }, [
     level,
+    onlySaved,
     searchTerm,
     selectedCourseId,
     selectedProblemTypes,
@@ -274,6 +293,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
   };
 
   const resetFilters = () => {
+    setOnlySaved(false);
     setLevel("All levels");
     setSearchTerm("");
     setSelectedProblemTypes([]);
@@ -282,7 +302,8 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
   };
 
   const totalPages = Math.ceil(filteredProblems.length / PROBLEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * PROBLEMS_PER_PAGE;
+  const page = Math.min(currentPage, Math.max(1, totalPages));
+  const startIndex = (page - 1) * PROBLEMS_PER_PAGE;
   const endIndex = startIndex + PROBLEMS_PER_PAGE;
   const currentProblems = filteredProblems.slice(startIndex, endIndex);
 
@@ -391,6 +412,11 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
         ))}
       </div>
 
+      {storageError && (
+        <p role="alert" className="mb-3 text-sm text-destructive">
+          Allow storage in your browser to save bookmarks.
+        </p>
+      )}
       <section aria-label="Problem filters" className="mb-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div className="min-w-0 flex-1">
@@ -405,7 +431,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
               <Input
                 id="problem-search"
                 type="text"
-                placeholder="Search problems by name…"
+                placeholder="Search by name, topic or course…"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
                 className="h-10 rounded-xl bg-card pl-10 pr-10"
@@ -422,8 +448,8 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
               )}
             </div>
           </div>
-          <div className="flex min-w-0 flex-col gap-3 sm:flex-row lg:w-auto">
-            <div className="min-w-0 flex-1 lg:w-64 lg:flex-none">
+          <div className="grid min-w-0 grid-cols-2 gap-3 sm:flex lg:w-auto">
+            <div className="col-span-2 min-w-0 flex-1 lg:w-64 lg:flex-none">
               <span id="course-label" className="sr-only">
                 Course
               </span>
@@ -434,6 +460,15 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                 className="w-full bg-card"
               />
             </div>
+            <Button
+              variant="outline"
+              aria-pressed={onlySaved}
+              onClick={() => setOnlySaved(!onlySaved)}
+              className="aria-pressed:bg-secondary aria-pressed:text-primary"
+            >
+              <HugeiconsIcon icon={BookmarkIcon} aria-hidden />
+              Saved {saved.size || ""}
+            </Button>
             <div className="sm:self-end">
               <Popover>
                 <PopoverTrigger asChild>
@@ -602,7 +637,8 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
           )}
         </p>
         <div className="flex items-center gap-3">
-          {(selectedCourseId !== "all" ||
+          {(onlySaved ||
+            selectedCourseId !== "all" ||
             level !== "All levels" ||
             searchTerm ||
             selectedProblemTypes.length > 0) && (
@@ -647,20 +683,22 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
       <div className="overflow-hidden rounded-2xl border border-border bg-card">
         {currentProblems.length === 0 ? (
           <div className="flex flex-col items-center px-5 py-16 text-center">
-            <span className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-              <FileSearch className="size-6" aria-hidden="true" />
-            </span>
+            <Mascot place={2} className="relative mb-4 w-20" />
             <h2 className="text-base font-semibold">
-              {level !== "All levels" ||
-              searchTerm ||
-              selectedProblemTypes.length > 0
-                ? "No matching problems"
-                : "No problems in this course yet"}
+              {onlySaved
+                ? "No saved problems here"
+                : level !== "All levels" ||
+                    searchTerm ||
+                    selectedProblemTypes.length > 0
+                  ? "No matching problems"
+                  : "No problems in this course yet"}
             </h2>
             <p className="mt-2 max-w-sm break-words text-sm leading-relaxed text-muted-foreground">
-              {searchTerm
-                ? `Try another search instead of “${searchTerm}”, or adjust your filters.`
-                : "Try a different course or topic to discover more exercises."}
+              {onlySaved
+                ? "Use the bookmark beside a problem to save it on this device, or adjust your filters."
+                : searchTerm
+                  ? `Try another search instead of “${searchTerm}”, or adjust your filters.`
+                  : "Try a different course or topic to discover more exercises."}
             </p>
             <Button variant="outline" className="mt-5" onClick={resetFilters}>
               Reset filters
@@ -726,20 +764,23 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                 <tbody className="divide-y divide-border">
                   {currentProblems.map((problem) => (
                     <tr
-                      key={problem.problemId}
+                      key={problemKey(problem)}
                       className="group transition-colors hover:bg-secondary/40"
                     >
                       <td className="px-5 py-4 align-middle">
-                        <Link
-                          to={problem.course.canvasUrl}
-                          className="inline-flex items-center gap-2 break-words font-semibold leading-relaxed text-foreground hover:text-primary hover:underline [overflow-wrap:anywhere]"
-                        >
-                          {problem.name}
-                          <ExternalLink
-                            className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
-                            aria-hidden="true"
-                          />
-                        </Link>
+                        <div className="flex items-center gap-2">
+                          {bookmark(problem)}
+                          <Link
+                            to={problem.course.canvasUrl}
+                            className="inline-flex items-center gap-2 break-words font-semibold leading-relaxed text-foreground hover:text-primary hover:underline [overflow-wrap:anywhere]"
+                          >
+                            {problem.name}
+                            <ExternalLink
+                              className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        </div>
                       </td>
                       <td className="px-5 py-4 align-middle tabular-nums">
                         <div className="flex items-center">
@@ -771,8 +812,9 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
               aria-label="Problems"
             >
               {currentProblems.map((problem) => (
-                <li key={problem.problemId} className="p-4">
+                <li key={problemKey(problem)} className="p-4">
                   <div className="flex items-start justify-between gap-3">
+                    {bookmark(problem)}
                     <Link
                       to={problem.course.canvasUrl}
                       className="inline-flex min-h-8 min-w-0 flex-1 items-start break-words text-sm font-medium leading-relaxed hover:text-primary [overflow-wrap:anywhere]"
@@ -807,16 +849,15 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
             className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-4 sm:px-5"
           >
             <p className="text-xs tabular-nums text-muted-foreground">
-              Page{" "}
-              <span className="font-medium text-foreground">{currentPage}</span>{" "}
+              Page <span className="font-medium text-foreground">{page}</span>{" "}
               of {totalPages}
             </p>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setCurrentPage((page) => Math.max(page - 1, 1))}
-                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(Math.max(page - 1, 1))}
+                disabled={page === 1}
                 aria-label="Previous page"
               >
                 <ChevronLeft aria-hidden="true" />
@@ -828,7 +869,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                 onClick={() =>
                   setCurrentPage((page) => Math.min(page + 1, totalPages))
                 }
-                disabled={currentPage === totalPages}
+                disabled={page === totalPages}
                 aria-label="Next page"
               >
                 <span>Next</span>

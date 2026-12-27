@@ -30,7 +30,7 @@
 .pinned-standing {
   position: sticky;
   top: calc(var(--spacing) * 18 + 1px);
-  bottom: 0;
+  bottom: var(--mobile-nav-height);
   z-index: 10;
   background: color-mix(in srgb, var(--primary) 10%, var(--card));
   box-shadow:

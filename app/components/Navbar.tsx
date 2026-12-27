@@ -1,3 +1,4 @@
+import QuickSearch from "./QuickSearch";
 import { Link, NavLink } from "react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
 import PinIcon from "@hugeicons/core-free-icons/PinIcon";
@@ -22,8 +23,8 @@ export function Navbar() {
   const { user, logout } = useAuth();
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-card">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
+    <header className="sticky top-0 z-50 border-b border-border bg-card shadow-[0_2px_14px_#1c123006]">
+      <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 sm:gap-6 xl:gap-10">
           <div className="lg:hidden">
             <MobileSidebar />
@@ -33,7 +34,7 @@ export function Navbar() {
             className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
             aria-label="HSGS home"
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <span className="grid size-10 place-items-center rounded-[14px] bg-linear-to-br from-[#9776fe] to-[#5835c8] text-white shadow-[0_3px_0_#47249d] motion-safe:transition-transform motion-safe:hover:-rotate-6">
               <HugeiconsIcon
                 icon={BookOpen01Icon}
                 size={21}
@@ -41,9 +42,7 @@ export function Navbar() {
                 aria-hidden="true"
               />
             </span>
-            <span
-              className={`text-lg font-bold tracking-tight ${pinned ? "max-[410px]:hidden" : ""}`}
-            >
+            <span className="text-xl font-extrabold tracking-tight">
               HSGS<span className="text-primary">.</span>
             </span>
           </Link>
@@ -60,7 +59,7 @@ export function Navbar() {
                 to={to}
                 end={to === "/"}
                 className={({ isActive }) =>
-                  `rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring ${isActive ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`
+                  `rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-ring ${isActive ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`
                 }
               >
                 {label}
@@ -70,7 +69,7 @@ export function Navbar() {
               <NavLink
                 to="/admin"
                 className={({ isActive }) =>
-                  `rounded-lg px-4 py-2 text-sm font-medium transition-colors ${isActive ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`
+                  `rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${isActive ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`
                 }
               >
                 Workspace
@@ -130,11 +129,12 @@ export function Navbar() {
           </nav>
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <QuickSearch pinned={pinned} />
           {pinned && (
             <Button
               asChild
               variant="ghost"
-              className="size-10 bg-secondary p-0 text-primary hover:bg-primary/15 sm:w-auto sm:px-3"
+              className="hidden bg-secondary text-primary hover:bg-primary/15 md:inline-flex md:px-3"
             >
               <Link
                 to={`/user/${pinned}`}
@@ -147,7 +147,7 @@ export function Navbar() {
                   strokeWidth={2}
                   aria-hidden
                 />
-                <span className="hidden sm:inline">Pinned profile</span>
+                <span className="hidden md:inline">Pinned profile</span>
               </Link>
             </Button>
           )}
@@ -166,7 +166,7 @@ export function Navbar() {
           ) : (
             <>
               <span
-                className="hidden max-w-32 truncate text-sm font-medium xl:block"
+                className="hidden max-w-32 truncate text-sm font-medium 2xl:block"
                 title={user.name || user.email}
               >
                 {user.name || user.email}

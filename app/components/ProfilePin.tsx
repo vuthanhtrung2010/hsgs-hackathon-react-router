@@ -52,6 +52,7 @@ export function ProfilePin({ userId }: { userId: string }) {
         type="button"
         variant="outline"
         onClick={toggle}
+        aria-pressed={active}
         aria-label={label}
         title={
           active
@@ -65,6 +66,8 @@ export function ProfilePin({ userId }: { userId: string }) {
         }
       >
         <HugeiconsIcon
+          key={label}
+          className={active ? "pop-in" : ""}
           icon={active ? PinOffIcon : PinIcon}
           size={18}
           strokeWidth={2}
