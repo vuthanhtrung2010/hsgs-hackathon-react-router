@@ -1,3 +1,4 @@
+import Loading from "~/components/Loading";
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import {
@@ -203,9 +204,7 @@ export default function SubLeaderboardsAdmin({
           </CardContent>
         </Card>
       ) : loading ? (
-        <div className="text-center py-12 text-muted-foreground">
-          Loading sub-leaderboards...
-        </div>
+        <Loading label="Loading sub-leaderboards..."/>
       ) : subLeaderboards.length === 0 ? (
         <Card>
           <CardContent className="pt-6 text-center py-12">

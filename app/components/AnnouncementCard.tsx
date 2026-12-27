@@ -1,3 +1,4 @@
+import {AsciiSkeleton} from "ascii-reveal";
 import { Card, CardContent, CardHeader } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { processMarkdownForProblem } from "../lib/markdown-processor";
@@ -62,10 +63,7 @@ export function AnnouncementCard({
       </CardHeader>
       <CardContent className="pt-0">
         {isLoading ? (
-          <div className="animate-pulse">
-            <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-            <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-          </div>
+          <AsciiSkeleton lines={2} variant="braille" className="text-primary"/>
         ) : announcement.content ? (
           <div className={`${styles.problemProse} prose content-description`}>
             <div dangerouslySetInnerHTML={{ __html: renderedContent }} />

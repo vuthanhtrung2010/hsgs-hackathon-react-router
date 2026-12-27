@@ -12,13 +12,14 @@ import "./app.css";
 import "~/styles/rating.css";
 import "~/styles/table.css";
 import { Navbar } from "./components/Navbar";
+import { NavigationSkeleton, usePendingScreen } from "./components/Loading";
 import Footer from "./components/Footer";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { AuthProvider } from "./components/AuthProvider";
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className="h-full">
+    <html lang="en" suppressHydrationWarning className="h-full scroll-pt-20">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -48,7 +49,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  const page = usePendingScreen();
+  return (
+    <>
+      {page && <NavigationSkeleton page={page} />}
+      <div className="contents" inert={!!page}>
+        <Outlet />
+      </div>
+    </>
+  );
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

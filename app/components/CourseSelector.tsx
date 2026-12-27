@@ -1,3 +1,4 @@
+import { AsciiSkeleton } from "ascii-reveal";
 import {
   Command,
   CommandEmpty,
@@ -79,7 +80,8 @@ export default function CourseSelector({
         className={cn("w-[240px] max-w-full justify-between gap-3", className)}
         disabled
       >
-        Loading...
+        <span className="sr-only">Loading courses</span>
+        <AsciiSkeleton className="w-3/4 text-primary" lines={1} variant="scan" />
         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
       </Button>
     );

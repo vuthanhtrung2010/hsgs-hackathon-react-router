@@ -1,3 +1,4 @@
+import {ChartSkeleton} from "./Loading";
 import { useEffect, useState } from "react";
 import {
   RadarChart,
@@ -157,7 +158,7 @@ export default function ClusterRadarChart({
           </ResponsiveContainer>
         ) : (
           <div className="w-full h-full flex items-center justify-center rounded-md bg-muted/20">
-            <p className="text-sm text-muted-foreground">Loading chart...</p>
+            <ChartSkeleton/>
           </div>
         )}
       </div>

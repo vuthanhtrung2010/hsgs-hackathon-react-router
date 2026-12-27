@@ -15,6 +15,9 @@ import {
   ArrowUpRight,
   CheckCircle2,
 } from "lucide-react";
+import { usePinnedProfile } from "./ProfilePin";
+import { HugeiconsIcon } from "@hugeicons/react";
+import PinIcon from "@hugeicons/core-free-icons/PinIcon";
 import LeaderboardPodium, { RankMedal } from "./LeaderboardPodium";
 import { QuizzesIcon } from "./ActivityStatIcons";
 import { Input } from "~/components/ui/input";
@@ -111,6 +114,9 @@ export default function LeaderboardView({
     () => rankLeaderboardUsers(users, sortField, sortOrder),
     [users, sortField, sortOrder],
   );
+  const pinnedId = usePinnedProfile();
+  const pinned =
+    pinnedId && ranked.find((user) => String(user.id) === pinnedId);
   const leaders = ranked.slice(0, 3);
   const matches = useMemo(
     () => filterLeaderboardUsers(ranked, search),
@@ -311,6 +317,38 @@ export default function LeaderboardView({
               />
             </div>
           </div>
+          {pinned && !search.trim() && (
+            <Link
+              to={`/user/${pinned.id}`}
+              className="flex items-center gap-3 border-b bg-primary/5 px-4 py-3 text-sm hover:bg-primary/10 sm:px-5"
+            >
+              <HugeiconsIcon
+                icon={PinIcon}
+                size={19}
+                strokeWidth={2}
+                className="shrink-0 text-primary"
+                aria-hidden
+              />
+              <span className="sr-only">Pinned profile</span>
+              <strong className="text-primary">#{pinned.position}</strong>
+              <span className="min-w-0 flex-1 truncate font-semibold">
+                {pinned.name}
+              </span>
+              <span className="shrink-0 text-xs tabular-nums">
+                {sortField === "streak"
+                  ? streakBadge(pinned)
+                  : sortField === "quizzes"
+                    ? `${pinned.course.quizzesCompleted ?? 0} quizzes`
+                    : sortField === "debt"
+                      ? `Debt: ${pinned.course.debt ?? 0}`
+                      : rating(pinned)}
+              </span>
+              <ArrowUpRight
+                aria-hidden
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+            </Link>
+          )}
           {search.trim() && (
             <p
               role="status"

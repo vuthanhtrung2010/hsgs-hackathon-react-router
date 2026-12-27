@@ -1,3 +1,4 @@
+import Loading from "~/components/Loading";
 import { useState, useEffect, useMemo } from "react";
 import {
   Dialog,
@@ -345,9 +346,7 @@ export default function SubLeaderboardDialog({
 
                 <div className="flex-1 min-h-[140px] max-h-[200px] overflow-y-auto border rounded-md divide-y divide-border">
                   {loadingCandidates ? (
-                    <div className="p-4 text-center text-xs text-muted-foreground">
-                      Loading course students...
-                    </div>
+                    <Loading label="Loading course students..."/>
                   ) : filteredCandidates.length === 0 ? (
                     <div className="p-4 text-center text-xs text-muted-foreground">
                       {candidates.length === 0

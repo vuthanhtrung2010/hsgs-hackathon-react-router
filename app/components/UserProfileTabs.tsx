@@ -1,5 +1,8 @@
 import { Link } from "react-router";
-import { User, ListTodo, History } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import User from "@hugeicons/core-free-icons/UserCircleIcon";
+import ListTodo from "@hugeicons/core-free-icons/Task01Icon";
+import History from "@hugeicons/core-free-icons/Clock01Icon";
 
 type UserTab = "profile" | "unsolved" | "submissions";
 
@@ -51,7 +54,13 @@ export default function UserProfileTabs({
                 : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
             }`}
           >
-            <Icon className="hidden sm:block size-4" aria-hidden="true" />
+            <HugeiconsIcon
+              icon={Icon}
+              size={17}
+              strokeWidth={2}
+              className="hidden sm:block"
+              aria-hidden="true"
+            />
             <span>{label}</span>
           </Link>
         );

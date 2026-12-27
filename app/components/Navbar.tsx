@@ -1,5 +1,9 @@
 import { Link, NavLink } from "react-router";
-import { ArrowUpRight, BookOpen, Github, Activity } from "lucide-react";
+import { HugeiconsIcon } from "@hugeicons/react";
+import PinIcon from "@hugeicons/core-free-icons/PinIcon";
+import BookOpen01Icon from "@hugeicons/core-free-icons/BookOpen01Icon";
+import { usePinnedProfile } from "./ProfilePin";
+import { ArrowUpRight, Github, Activity } from "lucide-react";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -14,12 +18,13 @@ import { MobileSidebar } from "./MobileSidebar";
 import { useAuth } from "./AuthProvider";
 
 export function Navbar() {
+  const pinned = usePinnedProfile();
   const { user, logout } = useAuth();
 
   return (
-    <header className="relative z-50 border-b border-border bg-card">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-10">
+    <header className="sticky top-0 z-50 border-b border-border bg-card">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-2 px-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-6 xl:gap-10">
           <div className="lg:hidden">
             <MobileSidebar />
           </div>
@@ -29,9 +34,16 @@ export function Navbar() {
             aria-label="HSGS home"
           >
             <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <BookOpen className="size-5" aria-hidden="true" />
+              <HugeiconsIcon
+                icon={BookOpen01Icon}
+                size={21}
+                strokeWidth={2}
+                aria-hidden="true"
+              />
             </span>
-            <span className="text-lg font-bold tracking-tight">
+            <span
+              className={`text-lg font-bold tracking-tight ${pinned ? "max-[410px]:hidden" : ""}`}
+            >
               HSGS<span className="text-primary">.</span>
             </span>
           </Link>
@@ -118,6 +130,27 @@ export function Navbar() {
           </nav>
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {pinned && (
+            <Button
+              asChild
+              variant="ghost"
+              className="size-10 bg-secondary p-0 text-primary hover:bg-primary/15 sm:w-auto sm:px-3"
+            >
+              <Link
+                to={`/user/${pinned}`}
+                aria-label="Pinned profile"
+                title="Pinned profile"
+              >
+                <HugeiconsIcon
+                  icon={PinIcon}
+                  className="size-5"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+                <span className="hidden sm:inline">Pinned profile</span>
+              </Link>
+            </Button>
+          )}
           <ModeToggle />
           <span
             className="mx-1 hidden h-5 w-px bg-border sm:block"
@@ -133,7 +166,7 @@ export function Navbar() {
           ) : (
             <>
               <span
-                className="hidden max-w-40 truncate text-sm font-medium sm:block"
+                className="hidden max-w-32 truncate text-sm font-medium xl:block"
                 title={user.name || user.email}
               >
                 {user.name || user.email}

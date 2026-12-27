@@ -1,3 +1,4 @@
+import Loading from "~/components/Loading";
 import { useEffect, useState, type FormEvent } from "react";
 import { Pencil, Search, Users } from "lucide-react";
 import { useAuth } from "~/components/AuthProvider";
@@ -174,12 +175,7 @@ export default function UserManagement() {
           </div>
         </div>
         {loading ? (
-          <p
-            className="p-8 text-center text-sm text-muted-foreground"
-            role="status"
-          >
-            Loading accounts…
-          </p>
+          <Loading label="Loading accounts…"/>
         ) : error ? (
           <div className="p-8 text-center">
             <p className="mb-3 text-sm text-destructive" role="alert">

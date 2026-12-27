@@ -1,3 +1,4 @@
+import { ChartSkeleton } from "./Loading";
 import { useEffect, useMemo, useState } from "react";
 import type { Course } from "~/lib/server-actions/users";
 import type RatingPlot from "./RatingPlot.client";
@@ -39,15 +40,17 @@ export default function RatingChart({
     <>
       {Plot ? (
         <Plot points={points} />
-      ) : (
+      ) : failed ? (
         <p
           role="status"
           className="grid h-72 place-items-center text-sm text-muted-foreground"
         >
-          {failed
-            ? "Chart unavailable. View the ratings below."
-            : "Loading chart…"}
+          Chart unavailable. View the ratings below.
         </p>
+      ) : (
+        <div className="h-72">
+          <ChartSkeleton />
+        </div>
       )}
       <details
         className="mt-4 text-sm"

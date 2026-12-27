@@ -9,6 +9,7 @@ import { useProfileTheme } from "~/components/ProfileThemes";
 import PracticeOverview from "~/components/PracticeOverview";
 import RatingChart from "~/components/RatingChart";
 import DailyActivityChart from "~/components/DailyActivityChart";
+import { ProfilePin } from "~/components/ProfilePin";
 import MonthlyRecap from "~/components/MonthlyRecap";
 import RatingDisplay from "~/components/RatingDisplay";
 import ClusterRadarChart from "~/components/ClusterRadarChart";
@@ -192,14 +193,17 @@ export default function UserPage({ userRank }: UserPageProps) {
             </div>
           </div>
         </div>
-        {currentCourse && userData.submissions && (
-          <MonthlyRecap
-            key={currentCourse.courseId}
-            submissions={courseSubmissions}
-            name={userData.name}
-            course={currentCourse.courseName}
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ProfilePin userId={String(userData.id)} />
+          {currentCourse && userData.submissions && (
+            <MonthlyRecap
+              key={currentCourse.courseId}
+              submissions={courseSubmissions}
+              name={userData.name}
+              course={currentCourse.courseName}
+            />
+          )}
+        </div>
         {currentCourse &&
           (userData.courses?.length === 1 ? (
             <span className="text-sm font-semibold text-muted-foreground wrap-anywhere">

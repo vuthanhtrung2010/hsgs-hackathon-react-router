@@ -1,3 +1,4 @@
+import {ChartSkeleton} from "./Loading";
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3, LineChart } from "lucide-react";
 import { format, parseISO } from "date-fns";
@@ -384,7 +385,7 @@ export default function DailyActivityChart({
         </div>
       ) : isLoading ? (
         <div className="w-full h-[260px] bg-muted/20 rounded-md border border-border flex items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading chart...</p>
+          <ChartSkeleton/>
         </div>
       ) : !ChartComponent ? (
         <div className="w-full h-[260px] bg-muted/20 rounded-md border border-border flex items-center justify-center">
