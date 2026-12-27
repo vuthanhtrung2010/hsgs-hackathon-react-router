@@ -1,4 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  autoUpdate,
+  flip,
+  offset,
+  shift,
+  hide,
+  useFloating,
+} from "@floating-ui/react-dom";
 import { format, parseISO } from "date-fns";
 import { ActiveDaysIcon } from "./ActivityStatIcons";
 import {
@@ -20,6 +28,43 @@ const steps: Record<string, number> = {
   ArrowDown: 1,
 };
 
+function DayTooltip({
+  anchor,
+  label,
+}: {
+  anchor: HTMLButtonElement;
+  label: string;
+}) {
+  const { refs, floatingStyles, isPositioned, middlewareData } = useFloating({
+    elements: { reference: anchor },
+    placement: "top",
+    strategy: "fixed",
+    middleware: [
+      offset(8),
+      flip(),
+      shift({ padding: { left: 26, right: 26 } }),
+      hide(),
+    ],
+    whileElementsMounted: autoUpdate,
+  });
+  return (
+    <div
+      role="tooltip"
+      ref={refs.setFloating}
+      style={{
+        ...floatingStyles,
+        visibility:
+          isPositioned && !middlewareData.hide?.referenceHidden
+            ? "visible"
+            : "hidden",
+      }}
+      className="pointer-events-none z-50 w-max rounded-lg bg-foreground px-3 py-2 text-xs font-medium text-background shadow-md"
+    >
+      {label}
+    </div>
+  );
+}
+
 export default function ActivityHeatmap({
   submissions,
 }: {
@@ -27,7 +72,20 @@ export default function ActivityHeatmap({
 }) {
   const scroll = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(364);
-  const [hovered, setHovered] = useState<number>();
+  const [anchor, setAnchor] = useState<HTMLButtonElement>();
+  useEffect(() => {
+    if (!anchor) return;
+    function dismiss(event: KeyboardEvent | PointerEvent) {
+      if ("key" in event ? event.key === "Escape" : event.target !== anchor)
+        setAnchor(undefined);
+    }
+    document.addEventListener("keydown", dismiss);
+    document.addEventListener("pointerdown", dismiss);
+    return () => {
+      document.removeEventListener("keydown", dismiss);
+      document.removeEventListener("pointerdown", dismiss);
+    };
+  }, [anchor]);
   const activity = useMemo(() => {
     const summary = buildDailyActivity(submissions, "365d");
     const days = summary.points.map(({ date, count }) => {
@@ -49,6 +107,7 @@ export default function ActivityHeatmap({
   const { days, offset } = activity;
   const columns = Math.ceil((days.length + offset) / 7);
   useEffect(() => {
+    setAnchor(undefined);
     if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth;
   }, [activity]);
 
@@ -107,16 +166,27 @@ export default function ActivityHeatmap({
                   gridColumn: Math.floor((i + offset) / 7) + 1,
                   gridRow: 2 + ((i + offset) % 7),
                 }}
-                className={`aspect-square rounded-[3px] hover:ring-2 focus-visible:ring-2 ring-primary ring-offset-1 ring-offset-card ${shades[Math.min(count, 4)]}`}
-                onPointerEnter={() => setHovered(i)}
-                onPointerLeave={() => setHovered(undefined)}
-                onClick={() => setSelected(i)}
-                onFocus={() => setSelected(i)}
+                className={`aspect-square rounded-[3px] hover:ring-2 focus:ring-2 ring-primary ring-offset-1 ring-offset-card ${shades[Math.min(count, 4)]}`}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== "touch")
+                    setAnchor(event.currentTarget);
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType !== "touch") setAnchor(undefined);
+                }}
+                onClick={(event) => {
+                  setSelected(i);
+                  setAnchor(event.currentTarget);
+                }}
+                onFocus={(event) => {
+                  setSelected(i);
+                  setAnchor(event.currentTarget);
+                }}
+                onBlur={() => setAnchor(undefined)}
                 onKeyDown={(event) => {
                   const delta = steps[event.key];
                   if (!delta) return;
                   event.preventDefault();
-                  setHovered(undefined);
                   event.currentTarget.parentElement
                     ?.querySelectorAll("button")
                     [i + delta]?.focus();
@@ -126,19 +196,22 @@ export default function ActivityHeatmap({
           </div>
         </div>
       </div>
-      <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
-        <span>{days[hovered ?? selected].label}</span>
-        <div className="flex items-center gap-1.5">
-          0{" "}
-          {shades.map((shade, i) => (
-            <span
-              key={shade}
-              title={i === 4 ? "4+ quizzes" : String(i)}
-              className={`size-3 rounded-[3px] ${shade}`}
-            />
-          ))}{" "}
-          4+ quizzes
-        </div>
+      {anchor && (
+        <DayTooltip
+          anchor={anchor}
+          label={anchor.getAttribute("aria-label")!}
+        />
+      )}
+      <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+        0{" "}
+        {shades.map((shade, i) => (
+          <span
+            key={shade}
+            title={i === 4 ? "4+ quizzes" : String(i)}
+            className={`size-3 rounded-[3px] ${shade}`}
+          />
+        ))}{" "}
+        4+ quizzes
       </div>
     </section>
   );
