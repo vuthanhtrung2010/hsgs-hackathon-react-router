@@ -6,6 +6,8 @@ import { getRatingClass, getRatingTitle } from "~/lib/rating";
 import PracticeOverview from "~/components/PracticeOverview";
 import RatingChart from "~/components/RatingChart";
 import DailyActivityChart from "~/components/DailyActivityChart";
+import ActivityHeatmap from "~/components/ActivityHeatmap";
+import Achievements from "~/components/Achievements";
 import RatingDisplay from "~/components/RatingDisplay";
 import ClusterRadarChart from "~/components/ClusterRadarChart";
 import RecommendationsPanel from "~/components/RecommendationsPanel";
@@ -209,7 +211,11 @@ export default function UserPage({ userRank }: UserPageProps) {
       {currentCourse ? (
         <>
           {userData.submissions && (
-            <DailyActivityChart submissions={courseSubmissions} />
+            <>
+              <ActivityHeatmap submissions={courseSubmissions} />
+              <Achievements submissions={courseSubmissions} />
+              <DailyActivityChart submissions={courseSubmissions} />
+            </>
           )}
           <div className="grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5">
             <ClusterRadarChart

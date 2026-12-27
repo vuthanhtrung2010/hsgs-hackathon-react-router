@@ -74,3 +74,20 @@ test("all range spans from first submission date through today", () => {
   expect(result.points.map((p) => p.count)).toEqual([1, 0, 1, 0, 0]);
   expect(result.totalQuizzes).toBe(2);
 });
+
+test("calendar includes exactly 365 local days through today", () => {
+  const result = buildDailyActivity(
+    [
+      sub("2025-03-10T23:59:00"),
+      sub("2025-03-11T00:00:00"),
+      sub("2026-03-10T10:00:00"),
+      sub("2026-03-11T10:00:00"),
+    ],
+    "365d",
+    now,
+  );
+  expect(result.points).toHaveLength(365);
+  expect(result.activeDays).toBe(2);
+  expect(result.points[0]).toEqual({ date: "2025-03-11", count: 1 });
+  expect(result.points[364]).toEqual({ date: "2026-03-10", count: 1 });
+});

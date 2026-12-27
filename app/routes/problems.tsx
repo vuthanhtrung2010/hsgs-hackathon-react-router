@@ -5,6 +5,17 @@ import {
   ArrowDown,
   ArrowUpDown,
   BookOpen,
+  Shuffle,
+  Headphones,
+  Globe2,
+  Leaf,
+  MessageCircle,
+  GraduationCap,
+  Languages,
+  Laptop,
+  Tag,
+  HeartPulse,
+  Plane,
   Search,
   SlidersHorizontal,
   X,
@@ -16,7 +27,10 @@ import {
 } from "lucide-react";
 import { Input } from "~/components/ui/input";
 import { Button } from "~/components/ui/button";
-import { Badge } from "~/components/ui/badge";
+import LibraryArt, { BooksIcon, MysteryIcon } from "~/components/LibraryArt";
+import { PeakDayIcon, QuizzesIcon } from "~/components/ActivityStatIcons";
+import StreakFlame from "~/components/StreakFlame";
+import { problemLevel } from "~/lib/problem-level";
 import {
   Popover,
   PopoverContent,
@@ -37,6 +51,27 @@ import CourseSelector from "~/components/CourseSelector";
 import "~/styles/rating.css";
 import type { Route } from "./+types/problems";
 import { Config } from "~/config";
+
+const levels = [
+  ["All levels", "Every rating", BooksIcon],
+  ["Warm-up", "Below 1300", QuizzesIcon],
+  ["Practice", "1300–1899", PeakDayIcon],
+  ["Challenge", "1900+", StreakFlame],
+  ["Unrated", "No rating yet", MysteryIcon],
+] as const;
+
+const topicIcons: Record<string, typeof Tag> = {
+  reading: BookOpen,
+  listening: Headphones,
+  environment: Leaf,
+  language: Languages,
+  technology: Laptop,
+  travel: Plane,
+  communication: MessageCircle,
+  education: GraduationCap,
+  health: HeartPulse,
+  world: Globe2,
+};
 
 const PROBLEMS_PER_PAGE = 25;
 
@@ -87,30 +122,18 @@ export function meta({}: Route.MetaArgs): Route.MetaDescriptors {
 }
 
 export default function Problems({ loaderData }: Route.ComponentProps) {
-  const { problems: initialProblems, courses } = loaderData;
-  const [problems, setProblems] = useState<Problem[]>(initialProblems || []);
+  const { problems, courses } = loaderData;
+  const [level, setLevel] = useState<(typeof levels)[number][0]>("All levels");
+  const [pick, setPick] = useState<Problem>();
   const [searchTerm, setSearchTerm] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [sortField, setSortField] = useState<SortField>("rating");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
-  const [selectedCourseId, setSelectedCourseId] = useState<string>(
-    courses[0]?.id || "",
-  );
+  const [selectedCourseId, setSelectedCourseId] = useState("all");
   const [selectedProblemTypes, setSelectedProblemTypes] = useState<string[]>(
     [],
   );
   const [topicMatchMode, setTopicMatchMode] = useState<TopicMatchMode>("any");
-
-  // Initialize with first course from loader
-  useEffect(() => {
-    if (courses && courses.length > 0 && !selectedCourseId) {
-      setSelectedCourseId(courses[0].id);
-    }
-  }, [courses, selectedCourseId]);
-
-  useEffect(() => {
-    setProblems(initialProblems || []);
-  }, [initialProblems]);
 
   // Collect all unique problem types from the data
   const availableProblemTypes = useMemo(() => {
@@ -188,7 +211,10 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
 
   // Derive results during render so server-rendered pages show real data immediately.
   const filteredProblems = useMemo(() => {
-    let filtered = problems;
+    let filtered =
+      level === "All levels"
+        ? problems
+        : problems.filter((problem) => problemLevel(problem.rating) === level);
 
     // Filter by search term
     if (searchTerm) {
@@ -214,6 +240,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
     return sortProblems(filtered);
   }, [
     searchTerm,
+    level,
     problems,
     sortField,
     sortOrder,
@@ -225,7 +252,9 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
 
   useEffect(() => {
     setCurrentPage(1);
+    setPick(undefined);
   }, [
+    level,
     searchTerm,
     selectedCourseId,
     selectedProblemTypes,
@@ -245,6 +274,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
   };
 
   const resetFilters = () => {
+    setLevel("All levels");
     setSearchTerm("");
     setSelectedProblemTypes([]);
     setTopicMatchMode("any");
@@ -258,46 +288,113 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
 
   const typeBadges = (problem: Problem) => (
     <div className="flex flex-wrap gap-1.5">
-      {problem.type.map((type) => (
-        <Badge
-          key={type}
-          variant="secondary"
-          className="max-w-full rounded-md bg-muted px-2 py-0.5 text-xs font-normal text-muted-foreground"
-        >
-          <span className="truncate" title={type}>
-            {type}
-          </span>
-        </Badge>
-      ))}
+      {problem.type.map((type) => {
+        const Icon = Object.hasOwn(topicIcons, type.toLowerCase())
+          ? topicIcons[type.toLowerCase()]
+          : Tag;
+        const active = selectedProblemTypes.includes(type);
+        return (
+          <button
+            key={type}
+            type="button"
+            aria-pressed={active}
+            title={type}
+            onClick={() => handleProblemTypeToggle(type)}
+            className={`inline-flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium hover:bg-primary/15 ${active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"}`}
+          >
+            <Icon aria-hidden className="size-3.5 shrink-0 text-primary" />
+            <span className="truncate">{type}</span>
+          </button>
+        );
+      })}
     </div>
   );
 
+  const surprise = () => {
+    const choices =
+      filteredProblems.length > 1
+        ? filteredProblems.filter((item) => item !== pick)
+        : filteredProblems;
+    setPick(choices[Math.floor(Math.random() * choices.length)]);
+  };
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-7 flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-primary/10 bg-secondary text-primary">
-          <BookOpen className="size-5" aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <header className="relative overflow-hidden rounded-3xl border border-primary/15 bg-linear-to-r from-[#f2efff] to-[#dcd3ff] p-5 sm:p-7 dark:from-[#2b2249] dark:to-[#4f3b8e]">
+        <LibraryArt />
+        <div className="relative sm:max-w-[55%]">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#372468] sm:text-4xl dark:text-white">
             Problem library
           </h1>
-          <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-            Find your next challenge. Build on what you know.
+          <p className="mt-2 text-sm text-[#564584] dark:text-violet-100">
+            Pick a level or draw a quiz from the results.
           </p>
+          <Button
+            onClick={surprise}
+            disabled={!filteredProblems.length}
+            className="mt-5 bg-[#6741d8] font-bold text-white shadow-[0_4px_0_#4828aa] hover:bg-[#5832c5] active:translate-y-1 active:shadow-none"
+          >
+            <Shuffle aria-hidden />
+            Surprise me
+          </Button>
         </div>
+      </header>
+      {pick && filteredProblems.includes(pick) && (
+        <div
+          role="status"
+          className="mt-4 flex items-center gap-3 rounded-2xl border border-primary/30 bg-card p-4"
+        >
+          <PeakDayIcon className="size-9 shrink-0" />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-muted-foreground wrap-anywhere">
+              {pick.course.name} · {problemLevel(pick.rating)}
+            </p>
+            <a
+              href={pick.course.canvasUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-primary hover:underline wrap-anywhere"
+            >
+              {pick.name} <ExternalLink aria-hidden className="inline size-4" />
+            </a>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Dismiss pick"
+            onClick={() => setPick(undefined)}
+          >
+            <X />
+          </Button>
+        </div>
+      )}
+      <div
+        role="group"
+        aria-label="Difficulty"
+        className="my-5 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3"
+      >
+        {levels.map(([name, description, Icon]) => (
+          <button
+            key={name}
+            aria-pressed={level === name}
+            onClick={() => setLevel(name)}
+            className="flex items-center gap-2 rounded-2xl border bg-card p-2 min-[360px]:p-3 text-left first:col-span-2 hover:border-primary/60 aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:ring-1 aria-pressed:ring-primary sm:first:col-span-1 sm:flex-col sm:text-center lg:flex-row lg:gap-3 lg:p-4 lg:text-left"
+          >
+            <Icon className="size-6 min-[360px]:size-8 shrink-0 lg:size-10" />
+            <span className="text-sm font-bold">
+              {name}
+              <span className="block text-xs font-normal text-muted-foreground">
+                {description}
+              </span>
+            </span>
+          </button>
+        ))}
       </div>
 
-      <section
-        aria-label="Problem filters"
-        className="mb-6 rounded-2xl border border-border bg-card p-4 sm:p-5"
-      >
+      <section aria-label="Problem filters" className="mb-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
           <div className="min-w-0 flex-1">
-            <label
-              htmlFor="problem-search"
-              className="mb-2 block text-xs font-medium text-muted-foreground"
-            >
+            <label htmlFor="problem-search" className="sr-only">
               Search the library
             </label>
             <div className="relative">
@@ -311,7 +408,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                 placeholder="Search problems by name…"
                 value={searchTerm}
                 onChange={(event) => setSearchTerm(event.target.value)}
-                className="h-10 rounded-xl bg-background/50 pl-10 pr-10"
+                className="h-10 rounded-xl bg-card pl-10 pr-10"
               />
               {searchTerm && (
                 <button
@@ -327,17 +424,14 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
           </div>
           <div className="flex min-w-0 flex-col gap-3 sm:flex-row lg:w-auto">
             <div className="min-w-0 flex-1 lg:w-64 lg:flex-none">
-              <span
-                id="course-label"
-                className="mb-2 block text-xs font-medium text-muted-foreground"
-              >
+              <span id="course-label" className="sr-only">
                 Course
               </span>
               <CourseSelector
                 selectedCourseId={selectedCourseId}
                 onCourseChange={handleCourseChange}
                 courses={[...courses, { id: "all", name: "All Courses" }]}
-                className="w-full"
+                className="w-full bg-card"
               />
             </div>
             <div className="sm:self-end">
@@ -508,7 +602,10 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
           )}
         </p>
         <div className="flex items-center gap-3">
-          {(searchTerm || selectedProblemTypes.length > 0) && (
+          {(selectedCourseId !== "all" ||
+            level !== "All levels" ||
+            searchTerm ||
+            selectedProblemTypes.length > 0) && (
             <Button
               variant="ghost"
               size="sm"
@@ -554,7 +651,9 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
               <FileSearch className="size-6" aria-hidden="true" />
             </span>
             <h2 className="text-base font-semibold">
-              {searchTerm || selectedProblemTypes.length > 0
+              {level !== "All levels" ||
+              searchTerm ||
+              selectedProblemTypes.length > 0
                 ? "No matching problems"
                 : "No problems in this course yet"}
             </h2>
@@ -630,20 +729,20 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                       key={problem.problemId}
                       className="group transition-colors hover:bg-secondary/40"
                     >
-                      <td className="px-5 py-4 align-top">
+                      <td className="px-5 py-4 align-middle">
                         <Link
                           to={problem.course.canvasUrl}
-                          className="inline-flex min-h-8 items-start gap-2 break-words font-medium leading-relaxed text-foreground hover:text-primary hover:underline [overflow-wrap:anywhere]"
+                          className="inline-flex items-center gap-2 break-words font-semibold leading-relaxed text-foreground hover:text-primary hover:underline [overflow-wrap:anywhere]"
                         >
                           {problem.name}
                           <ExternalLink
-                            className="mt-1 size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                            className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
                             aria-hidden="true"
                           />
                         </Link>
                       </td>
-                      <td className="px-5 py-4 align-top tabular-nums">
-                        <div className="flex min-h-8 items-start pt-1">
+                      <td className="px-5 py-4 align-middle tabular-nums">
+                        <div className="flex items-center">
                           {problem.rating === 0 || problem.rating === 1500 ? (
                             <span className="text-xs text-muted-foreground">
                               Unrated
@@ -656,10 +755,10 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                           )}
                         </div>
                       </td>
-                      <td className="px-5 py-4 align-top">
+                      <td className="px-5 py-4 align-middle">
                         {typeBadges(problem)}
                       </td>
-                      <td className="break-words px-5 py-4 align-top text-xs leading-relaxed text-muted-foreground">
+                      <td className="break-words px-5 py-4 align-middle text-xs leading-relaxed text-muted-foreground">
                         {problem.course.name}
                       </td>
                     </tr>

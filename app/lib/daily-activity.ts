@@ -1,6 +1,6 @@
 import { format, addDays, startOfDay, parseISO, differenceInCalendarDays } from "date-fns";
 
-export type ActivityRange = "7d" | "30d" | "90d" | "all";
+export type ActivityRange = "7d" | "30d" | "90d" | "365d" | "all";
 
 export interface ActivitySubmission {
   submittedAt: string;
@@ -26,6 +26,7 @@ const RANGE_DAYS: Record<Exclude<ActivityRange, "all">, number> = {
   "7d": 7,
   "30d": 30,
   "90d": 90,
+  "365d": 365,
 };
 
 export function buildDailyActivity(

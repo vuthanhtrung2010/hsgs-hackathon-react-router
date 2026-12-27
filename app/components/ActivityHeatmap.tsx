@@ -1,0 +1,145 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { format, parseISO } from "date-fns";
+import { ActiveDaysIcon } from "./ActivityStatIcons";
+import {
+  buildDailyActivity,
+  type ActivitySubmission,
+} from "~/lib/daily-activity";
+
+const shades = [
+  "bg-muted",
+  "bg-violet-200 dark:bg-violet-950",
+  "bg-violet-400 dark:bg-violet-800",
+  "bg-violet-500",
+  "bg-violet-700 dark:bg-violet-300",
+];
+const steps: Record<string, number> = {
+  ArrowLeft: -7,
+  ArrowRight: 7,
+  ArrowUp: -1,
+  ArrowDown: 1,
+};
+
+export default function ActivityHeatmap({
+  submissions,
+}: {
+  submissions: ActivitySubmission[];
+}) {
+  const scroll = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState(364);
+  const [hovered, setHovered] = useState<number>();
+  const activity = useMemo(() => {
+    const summary = buildDailyActivity(submissions, "365d");
+    const days = summary.points.map(({ date, count }) => {
+      const day = parseISO(date);
+      return {
+        date,
+        count,
+        month: day.getDate() === 1 ? format(day, "MMM") : null,
+        label:
+          format(day, "EEE, MMM d, yyyy") +
+          " · " +
+          count +
+          (count === 1 ? " quiz" : " quizzes"),
+      };
+    });
+    const offset = (parseISO(days[0].date).getDay() + 6) % 7;
+    return { ...summary, days, offset };
+  }, [submissions]);
+  const { days, offset } = activity;
+  const columns = Math.ceil((days.length + offset) / 7);
+  useEffect(() => {
+    if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth;
+  }, [activity]);
+
+  return (
+    <section
+      aria-label="Practice calendar"
+      className="min-w-0 rounded-2xl border bg-card p-4 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-xl font-bold">
+          <ActiveDaysIcon className="size-7" /> Practice calendar
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          <strong className="text-foreground">{activity.activeDays}</strong>{" "}
+          active {activity.activeDays === 1 ? "day" : "days"} in the last 365
+          days
+        </p>
+      </div>
+      <div className="mt-4 flex gap-2 text-xs text-muted-foreground">
+        <div aria-hidden className="mt-6 mb-1 grid grid-rows-7 items-center">
+          <span className="row-start-1">Mon</span>
+          <span className="row-start-3">Wed</span>
+          <span className="row-start-5">Fri</span>
+          <span className="row-start-7">Sun</span>
+        </div>
+        <div ref={scroll} className="flex-1 overflow-x-auto px-1 pb-1">
+          <div
+            className="grid min-w-[795px] gap-[3px]"
+            style={{
+              gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`,
+              gridTemplateRows: "21px repeat(7, 1fr)",
+            }}
+          >
+            {days.map(({ month, date }, i) => {
+              const column = Math.floor((i + offset) / 7) + 1;
+              return (
+                month &&
+                column < columns && (
+                  <span
+                    aria-hidden
+                    key={date}
+                    style={{ gridColumn: column, gridRow: 1 }}
+                  >
+                    {month}
+                  </span>
+                )
+              );
+            })}
+            {days.map(({ date, label, count }, i) => (
+              <button
+                key={date}
+                type="button"
+                aria-label={label}
+                tabIndex={selected === i ? 0 : -1}
+                style={{
+                  gridColumn: Math.floor((i + offset) / 7) + 1,
+                  gridRow: 2 + ((i + offset) % 7),
+                }}
+                className={`aspect-square rounded-[3px] hover:ring-2 focus-visible:ring-2 ring-primary ring-offset-1 ring-offset-card ${shades[Math.min(count, 4)]}`}
+                onPointerEnter={() => setHovered(i)}
+                onPointerLeave={() => setHovered(undefined)}
+                onClick={() => setSelected(i)}
+                onFocus={() => setSelected(i)}
+                onKeyDown={(event) => {
+                  const delta = steps[event.key];
+                  if (!delta) return;
+                  event.preventDefault();
+                  setHovered(undefined);
+                  event.currentTarget.parentElement
+                    ?.querySelectorAll("button")
+                    [i + delta]?.focus();
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+        <span>{days[hovered ?? selected].label}</span>
+        <div className="flex items-center gap-1.5">
+          0{" "}
+          {shades.map((shade, i) => (
+            <span
+              key={shade}
+              title={i === 4 ? "4+ quizzes" : String(i)}
+              className={`size-3 rounded-[3px] ${shade}`}
+            />
+          ))}{" "}
+          4+ quizzes
+        </div>
+      </div>
+    </section>
+  );
+}
