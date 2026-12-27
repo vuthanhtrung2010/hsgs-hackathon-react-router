@@ -116,7 +116,9 @@ export default function LeaderboardView({
   );
   const pinnedId = usePinnedProfile();
   const pinned =
-    pinnedId && ranked.find((user) => String(user.id) === pinnedId);
+    pinnedId && !search.trim()
+      ? ranked.find((user) => String(user.id) === pinnedId)
+      : undefined;
   const leaders = ranked.slice(0, 3);
   const matches = useMemo(
     () => filterLeaderboardUsers(ranked, search),
@@ -130,6 +132,12 @@ export default function LeaderboardView({
   const page = Math.min(currentPage, totalPages);
   const startIndex = (page - 1) * USERS_PER_PAGE;
   const currentUsers = matches.slice(startIndex, startIndex + USERS_PER_PAGE);
+  // Keep the actual row in rank order. On other pages, anchor it at the
+  // nearest end without changing the page boundaries or student positions.
+  if (pinned && pinned.position <= startIndex) currentUsers.unshift(pinned);
+  if (pinned && pinned.position > startIndex + USERS_PER_PAGE)
+    currentUsers.push(pinned);
+
   const announcement = announcements.length
     ? announcements[announcementIndex % announcements.length]
     : undefined;
@@ -171,6 +179,18 @@ export default function LeaderboardView({
       )}
       className="group flex min-h-7 sm:min-h-10 min-w-0 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
     >
+      {user === pinned && (
+        <>
+          <HugeiconsIcon
+            icon={PinIcon}
+            size={18}
+            strokeWidth={2}
+            aria-hidden
+            className="shrink-0 text-primary"
+          />
+          <span className="sr-only">Pinned profile</span>
+        </>
+      )}
       <span className="min-w-0 break-words text-sm font-medium leading-relaxed group-hover:underline [overflow-wrap:anywhere]">
         <NameDisplay
           name={user.name}
@@ -267,7 +287,7 @@ export default function LeaderboardView({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
         <section
           aria-label="Student rankings"
-          className="min-w-0 overflow-hidden rounded-2xl border border-border bg-card"
+          className="min-w-0 overflow-clip rounded-2xl border border-border bg-card"
         >
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
             <div>
@@ -317,38 +337,6 @@ export default function LeaderboardView({
               />
             </div>
           </div>
-          {pinned && !search.trim() && (
-            <Link
-              to={`/user/${pinned.id}`}
-              className="flex items-center gap-3 border-b bg-primary/5 px-4 py-3 text-sm hover:bg-primary/10 sm:px-5"
-            >
-              <HugeiconsIcon
-                icon={PinIcon}
-                size={19}
-                strokeWidth={2}
-                className="shrink-0 text-primary"
-                aria-hidden
-              />
-              <span className="sr-only">Pinned profile</span>
-              <strong className="text-primary">#{pinned.position}</strong>
-              <span className="min-w-0 flex-1 truncate font-semibold">
-                {pinned.name}
-              </span>
-              <span className="shrink-0 text-xs tabular-nums">
-                {sortField === "streak"
-                  ? streakBadge(pinned)
-                  : sortField === "quizzes"
-                    ? `${pinned.course.quizzesCompleted ?? 0} quizzes`
-                    : sortField === "debt"
-                      ? `Debt: ${pinned.course.debt ?? 0}`
-                      : rating(pinned)}
-              </span>
-              <ArrowUpRight
-                aria-hidden
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-            </Link>
-          )}
           {search.trim() && (
             <p
               role="status"
@@ -378,7 +366,7 @@ export default function LeaderboardView({
             </div>
           ) : (
             <>
-              <div className="hidden overflow-x-auto sm:block">
+              <div className="hidden sm:block">
                 <table className="w-full table-fixed text-sm max-xl:[&_td]:px-2 max-xl:[&_th]:px-2">
                   <caption className="sr-only">
                     Student standings. Ranks follow the current sort order
@@ -422,7 +410,11 @@ export default function LeaderboardView({
                       <tr
                         key={user.id}
                         data-student-id={user.id}
-                        className="transition-colors hover:bg-primary/5"
+                        className={
+                          user === pinned
+                            ? "pinned-standing"
+                            : "transition-colors hover:bg-primary/5"
+                        }
                       >
                         <td className="px-4 py-2 text-center">
                           <RankMedal place={user.position} />
@@ -457,7 +449,7 @@ export default function LeaderboardView({
                   <li
                     key={user.id}
                     data-student-id={user.id}
-                    className="flex items-start gap-2 px-3 py-3"
+                    className={`flex items-start gap-2 px-3 py-3 ${user === pinned ? "pinned-standing" : ""}`}
                   >
                     <RankMedal place={user.position} />
                     <div className="min-w-0 flex-1">
