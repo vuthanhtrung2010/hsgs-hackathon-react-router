@@ -135,7 +135,7 @@ export const scenes = [
 ] as const;
 type Scene = (typeof scenes)[number];
 
-function Tree({ tree, foliage }: Scene) {
+export function Tree({ tree, foliage }: Scene) {
   return (
     <g fill={foliage}>
       <path d="M-6 0L-3-104H4L7 0Z" fill="#794040" />
@@ -291,7 +291,7 @@ function Fruit({ fruit, crop }: Scene) {
   );
 }
 
-function Animal(scene: Scene) {
+export function Animal(scene: Scene) {
   const { animal, fur, accent } = scene;
   const pointed = ["fox", "cat", "raccoon"].includes(animal);
   return (
@@ -421,7 +421,7 @@ function Animal(scene: Scene) {
   );
 }
 
-function Mountain({ snow, shade }: { snow: boolean; shade: string }) {
+export function Mountain({ snow, shade }: { snow: boolean; shade: string }) {
   return (
     <>
       <path

@@ -16,10 +16,10 @@ import {
 
 const shades = [
   "bg-muted",
-  "bg-violet-200 dark:bg-violet-950",
-  "bg-violet-400 dark:bg-violet-800",
-  "bg-violet-500",
-  "bg-violet-700 dark:bg-violet-300",
+  "bg-primary/25",
+  "bg-primary/50",
+  "bg-primary/75",
+  "bg-primary",
 ];
 const steps: Record<string, number> = {
   ArrowLeft: -7,

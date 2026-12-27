@@ -7,18 +7,22 @@ import {
   type ActivitySubmission,
 } from "~/lib/daily-activity";
 import { Button } from "~/components/ui/button";
+import { ProfileThemes, type useProfileTheme } from "./ProfileThemes";
+import ProfileLandscape from "./ProfileLandscape";
 import StreakFlame from "~/components/StreakFlame";
 
 interface PracticeOverviewProps {
   submissions: ActivitySubmission[];
   userId: string;
   quizUrl?: string;
+  profile: ReturnType<typeof useProfileTheme>;
 }
 
 export default function PracticeOverview({
   submissions,
   userId,
   quizUrl,
+  profile,
 }: PracticeOverviewProps) {
   const { currentStreak, points, activeDays } = useMemo(
     () => buildDailyActivity(submissions, "7d"),
@@ -36,24 +40,30 @@ export default function PracticeOverview({
       aria-label="Practice progress"
       className="grid gap-4 lg:grid-cols-[1.85fr_1fr]"
     >
-      <div className="relative isolate overflow-hidden rounded-2xl border border-primary/15 bg-linear-to-r from-[#f1edff] to-[#dcd4ff] p-5 sm:p-7 dark:from-[#2b2249] dark:to-[#4f3b8e]">
-        <img
-          src="/profile-summit.svg"
-          alt=""
-          className="absolute bottom-0 right-0 -z-10 w-[45%] sm:w-[52%] max-h-full object-contain object-bottom-right"
+      <div className="relative isolate overflow-hidden rounded-2xl p-4 text-white min-[370px]:p-5 sm:p-7">
+        <div
+          className="absolute inset-0 -z-30"
+          style={{ backgroundColor: profile.theme.sky }}
         />
+        <div className="absolute bottom-0 right-0 -z-20 h-full w-full max-sm:max-h-[43vw] max-sm:[mask-image:linear-gradient(transparent,black_25%)]">
+          <ProfileLandscape theme={profile.theme} />
+        </div>
+        <div className="absolute inset-0 -z-10 bg-linear-to-r from-black/35 via-black/55 via-50% to-transparent to-75% sm:hidden" />
+        <div className="mb-4">
+          <ProfileThemes profile={profile} />
+        </div>
         <div className="flex items-center gap-2">
           <StreakFlame className="size-10 -ml-2 sm:size-12" />
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#372468] dark:text-white">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow-sm">
             {currentStreak ? `${currentStreak}-day streak` : "Start a streak"}
           </h2>
         </div>
-        <p className="mt-2 max-w-[72%] sm:max-w-[54%] text-sm font-medium text-[#564584] dark:text-violet-100">
+        <p className="mt-2 max-w-[61%] sm:max-w-[46%] text-sm font-medium text-white drop-shadow-sm">
           {message}
         </p>
         <Button
           asChild
-          className="mt-5 rounded-xl h-11 px-4 font-bold bg-[#6741d8] text-white shadow-[0_4px_0_#4828aa] hover:bg-[#5832c5] active:translate-y-1 active:shadow-none"
+          className="mt-5 rounded-xl h-11 px-4 max-[365px]:text-xs font-bold bg-white text-[var(--profile-accent)] shadow-[0_4px_0_#0003] hover:bg-white/90 active:translate-y-1 active:shadow-none"
         >
           {quizUrl ? (
             <a href={quizUrl} target="_blank" rel="noopener noreferrer">

@@ -3,6 +3,7 @@ import { Link, useLoaderData } from "react-router";
 import type { IUserData } from "~/lib/server-actions/users";
 import type { ActivitySubmission } from "~/lib/daily-activity";
 import { getRatingClass, getRatingTitle } from "~/lib/rating";
+import { useProfileTheme } from "~/components/ProfileThemes";
 import PracticeOverview from "~/components/PracticeOverview";
 import RatingChart from "~/components/RatingChart";
 import DailyActivityChart from "~/components/DailyActivityChart";
@@ -128,6 +129,11 @@ export default function UserPage({ userRank }: UserPageProps) {
     );
   }, [userData?.submissions, currentCourse]);
 
+  const profile = useProfileTheme(
+    courseSubmissions,
+    `${userData.id}/${currentCourse?.courseId}`,
+  );
+
   if (!userData) {
     return <NotFound />;
   }
@@ -141,7 +147,10 @@ export default function UserPage({ userRank }: UserPageProps) {
     )[0];
 
   return (
-    <main className="max-w-6xl mx-auto space-y-5 px-4 py-6 sm:py-8">
+    <main
+      style={profile.style}
+      className="[--primary:var(--profile-accent)] dark:[--primary:var(--profile-light)] max-w-6xl mx-auto space-y-5 px-4 py-6 sm:py-8"
+    >
       <header className="flex flex-wrap items-center gap-4 sm:gap-5">
         <div className="flex items-center gap-4 min-w-0 flex-1 basis-60">
           {userData.avatarURL ? (
@@ -205,6 +214,7 @@ export default function UserPage({ userRank }: UserPageProps) {
       <UserProfileTabs userId={userData.id} activeTab="profile" />
       {userData.submissions ? (
         <PracticeOverview
+          profile={profile}
           submissions={courseSubmissions}
           userId={userData.id}
           quizUrl={nextQuiz?.canvasUrl}
