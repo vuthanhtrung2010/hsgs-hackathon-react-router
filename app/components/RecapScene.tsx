@@ -379,8 +379,10 @@ export function Animal(scene: Scene) {
             }
           >
             {animal === "frog" && <circle r="17" fill="#fff" />}
-            <rect x="-7" y="-9" width="14" height="20" rx="7" fill="#291e3c" />
-            <circle cx="-2" cy="-4" r="3" fill="white" />
+            <g data-eye="">
+              <rect x="-7" y="-9" width="14" height="20" rx="7" fill="#291e3c" />
+              <circle cx="-2" cy="-4" r="3" fill="white" />
+            </g>
           </g>
           <ellipse cx="39" cy="10" rx="9" ry="5" fill="#ff8e88" />
         </g>

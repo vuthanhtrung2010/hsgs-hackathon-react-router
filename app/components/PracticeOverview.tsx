@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Pause, Play } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import {
   buildDailyActivity,
@@ -24,6 +24,7 @@ export default function PracticeOverview({
   quizUrl,
   profile,
 }: PracticeOverviewProps) {
+  const [paused, setPaused] = useState(false);
   const { currentStreak, points, activeDays } = useMemo(
     () => buildDailyActivity(submissions, "7d"),
     [submissions],
@@ -46,11 +47,28 @@ export default function PracticeOverview({
           style={{ backgroundColor: profile.theme.sky }}
         />
         <div className="absolute bottom-0 right-0 -z-20 h-full w-full max-sm:max-h-[43vw] max-sm:[mask-image:linear-gradient(transparent,black_25%)]">
-          <ProfileLandscape theme={profile.theme} />
+          <ProfileLandscape
+            theme={profile.theme}
+            motion={paused ? "paused" : "playing"}
+          />
         </div>
         <div className="absolute inset-0 -z-10 bg-linear-to-r from-black/35 via-black/55 via-50% to-transparent to-75% sm:hidden" />
-        <div className="mb-4">
+        <div className="mb-4 flex items-center gap-2">
           <ProfileThemes profile={profile} />
+          <button
+            type="button"
+            aria-label={
+              paused ? "Play landscape animation" : "Pause landscape animation"
+            }
+            onClick={() => setPaused(!paused)}
+            className="grid size-8 place-items-center rounded-full border border-white/30 bg-black/20 hover:bg-black/40 motion-reduce:hidden"
+          >
+            {paused ? (
+              <Play className="size-3.5" fill="currentColor" />
+            ) : (
+              <Pause className="size-3.5" fill="currentColor" />
+            )}
+          </button>
         </div>
         <div className="flex items-center gap-2">
           <StreakFlame className="size-10 -ml-2 sm:size-12" />

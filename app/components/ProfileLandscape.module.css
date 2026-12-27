@@ -1,0 +1,133 @@
+@media (prefers-reduced-motion: no-preference) {
+  .live [data-eye] {
+    animation: blink 5.7s infinite;
+  }
+  .live .clouds {
+    animation: float 18s ease-in-out alternate infinite;
+  }
+  .live .star {
+    animation: glimmer 3.8s ease-in-out infinite;
+  }
+  .live .meteor {
+    animation: shoot 8s ease-out infinite;
+  }
+  .live .waves {
+    animation: float 5s ease-in-out alternate-reverse infinite;
+  }
+  .live .boat {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: sail 12s ease-in-out alternate infinite;
+  }
+  .live .drift {
+    animation: fall linear infinite;
+  }
+  .live .ember {
+    animation: rise ease-out infinite;
+  }
+  .live .petal {
+    animation: turn 4s linear infinite;
+  }
+  .live .flag,
+  .live .burst {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: wave 2s ease-in-out alternate infinite;
+  }
+  .live .burst {
+    transform-origin: center bottom;
+  }
+  .live[data-motion="paused"] * {
+    animation-play-state: paused;
+  }
+}
+@keyframes blink {
+  0%,
+  58%,
+  62%,
+  100% {
+    transform: scaleY(1);
+  }
+  60% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes float {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(19px);
+  }
+}
+@keyframes glimmer {
+  0%,
+  100% {
+    opacity: 0.24;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}
+@keyframes shoot {
+  0%,
+  72% {
+    transform: translate(90px, -44px);
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.95;
+  }
+  94%,
+  100% {
+    transform: translate(-100px, 50px);
+    opacity: 0;
+  }
+}
+@keyframes sail {
+  0% {
+    transform: translate(-38px, 1px) rotate(-3deg);
+  }
+  30% {
+    transform: translate(-19px, -2px) rotate(3deg);
+  }
+  65% {
+    transform: translate(11px, 2px) rotate(-3deg);
+  }
+  100% {
+    transform: translate(36px, -1px) rotate(2deg);
+  }
+}
+@keyframes fall {
+  0% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(27px, 85px);
+  }
+  66% {
+    transform: translate(6px, 170px);
+  }
+  100% {
+    transform: translate(35px, 260px);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(22px, -91px);
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wave {
+  to {
+    transform: skewY(8deg) scaleX(0.86);
+  }
+}

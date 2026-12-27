@@ -67,7 +67,9 @@ function DayTooltip({
 
 export default function ActivityHeatmap({
   submissions,
+  onDay,
 }: {
+  onDay: (date: string) => void;
   submissions: ActivitySubmission[];
 }) {
   const scroll = useRef<HTMLDivElement>(null);
@@ -161,12 +163,13 @@ export default function ActivityHeatmap({
                 key={date}
                 type="button"
                 aria-label={label}
+                aria-haspopup="dialog"
                 tabIndex={selected === i ? 0 : -1}
                 style={{
                   gridColumn: Math.floor((i + offset) / 7) + 1,
                   gridRow: 2 + ((i + offset) % 7),
                 }}
-                className={`aspect-square rounded-[3px] hover:ring-2 focus:ring-2 ring-primary ring-offset-1 ring-offset-card ${shades[Math.min(count, 4)]}`}
+                className={`cursor-pointer aspect-square rounded-[3px] hover:ring-2 focus:ring-2 ring-primary ring-offset-1 ring-offset-card ${shades[Math.min(count, 4)]}`}
                 onPointerEnter={(event) => {
                   if (event.pointerType !== "touch")
                     setAnchor(event.currentTarget);
@@ -174,9 +177,10 @@ export default function ActivityHeatmap({
                 onPointerLeave={(event) => {
                   if (event.pointerType !== "touch") setAnchor(undefined);
                 }}
-                onClick={(event) => {
+                onClick={() => {
                   setSelected(i);
-                  setAnchor(event.currentTarget);
+                  setAnchor(undefined);
+                  onDay(date);
                 }}
                 onFocus={(event) => {
                   setSelected(i);
@@ -202,7 +206,10 @@ export default function ActivityHeatmap({
           label={anchor.getAttribute("aria-label")!}
         />
       )}
-      <div className="mt-3 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5 text-xs text-muted-foreground">
+        <span className="mr-auto">
+          Select a day to see quizzes and milestones
+        </span>
         0{" "}
         {shades.map((shade, i) => (
           <span

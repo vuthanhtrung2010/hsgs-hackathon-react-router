@@ -25,3 +25,42 @@ test("completed milestones persist across gaps and calendar years", () => {
   expect(result.earnedCount).toBe(6);
   expect(result.next).toBeUndefined();
 });
+
+test("first unlock dates survive repeated milestones, gaps and reverse API ordering", () => {
+  const history = Array.from({ length: 14 }, (_, i) => quiz(i + 10));
+  const result = getAchievements(
+    [quiz(0), quiz(0), quiz(0), ...history, quiz(23), quiz(23)],
+    now,
+  );
+  expect(
+    result.collection.find((b) => b.name === "First steps")?.earnedOn,
+  ).toBe("2026-12-04");
+  expect(result.collection.find((b) => b.name === "On target")?.earnedOn).toBe(
+    "2026-12-04",
+  );
+  expect(result.collection.find((b) => b.name === "On fire")?.earnedOn).toBe(
+    "2026-12-10",
+  );
+  expect(
+    result.milestones
+      .filter((e) => e.kind === "theme")
+      .map((e) => [e.item.name, e.date]),
+  ).toEqual([
+    ["Volcano", "2026-12-17"],
+    ["Cherry Blossom", "2026-12-13"],
+  ]);
+  expect(result.milestones.filter((e) => e.kind === "badge")).toHaveLength(3);
+});
+test("multiple attempts advance quiz milestones but count once toward active days", () => {
+  const result = getAchievements(
+    Array.from({ length: 100 }, () => quiz(4)),
+    now,
+  );
+  expect(result.collection.find((b) => b.name === "Centurion")?.earnedOn).toBe(
+    "2026-12-23",
+  );
+  expect(
+    result.collection.find((b) => b.name === "Regular")?.earnedOn,
+  ).toBeUndefined();
+  expect(result.milestones.filter((e) => e.kind === "theme")).toHaveLength(2);
+});

@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import { Link, useLoaderData } from "react-router";
 import type { IUserData } from "~/lib/server-actions/users";
-import type { ActivitySubmission } from "~/lib/daily-activity";
+import LearningJourney, {
+  type PracticeSubmission,
+} from "~/components/LearningJourney";
 import { getRatingClass, getRatingTitle } from "~/lib/rating";
 import { useProfileTheme } from "~/components/ProfileThemes";
 import PracticeOverview from "~/components/PracticeOverview";
 import RatingChart from "~/components/RatingChart";
 import DailyActivityChart from "~/components/DailyActivityChart";
-import ActivityHeatmap from "~/components/ActivityHeatmap";
-import Achievements from "~/components/Achievements";
 import MonthlyRecap from "~/components/MonthlyRecap";
 import RatingDisplay from "~/components/RatingDisplay";
 import ClusterRadarChart from "~/components/ClusterRadarChart";
@@ -20,7 +20,7 @@ import type { Route } from "./+types/user.$userId";
 import { Config } from "~/config";
 
 interface UserProfileLoaderData extends IUserData {
-  submissions: ActivitySubmission[] | null;
+  submissions: PracticeSubmission[] | null;
 }
 
 export async function loader({ params }: Route.LoaderArgs) {
@@ -55,12 +55,18 @@ export async function loader({ params }: Route.LoaderArgs) {
 
     const data = (await response.json()) as IUserData;
 
-    let submissions: ActivitySubmission[] | null = null;
+    let submissions: PracticeSubmission[] | null = null;
     if (submissionsResponse && submissionsResponse.ok) {
       try {
         const subData = await submissionsResponse.json();
         if (Array.isArray(subData?.submissions)) {
-          submissions = subData.submissions.map((s: any) => ({
+          submissions = subData.submissions.map((s: PracticeSubmission) => ({
+            id: s.id,
+            quizName: s.quizName,
+            score: s.score,
+            maxScore: s.maxScore,
+            topics: s.topics,
+            submissionUrl: s.submissionUrl,
             submittedAt: s.submittedAt,
             courseId: s.courseId,
           }));
@@ -231,8 +237,11 @@ export default function UserPage({ userRank }: UserPageProps) {
         <>
           {userData.submissions && (
             <>
-              <ActivityHeatmap submissions={courseSubmissions} />
-              <Achievements submissions={courseSubmissions} />
+              <LearningJourney
+                key={currentCourse.courseId}
+                submissions={courseSubmissions}
+                userId={userData.id}
+              />
               <DailyActivityChart submissions={courseSubmissions} />
             </>
           )}
