@@ -8,6 +8,7 @@ import RatingChart from "~/components/RatingChart";
 import DailyActivityChart from "~/components/DailyActivityChart";
 import ActivityHeatmap from "~/components/ActivityHeatmap";
 import Achievements from "~/components/Achievements";
+import MonthlyRecap from "~/components/MonthlyRecap";
 import RatingDisplay from "~/components/RatingDisplay";
 import ClusterRadarChart from "~/components/ClusterRadarChart";
 import RecommendationsPanel from "~/components/RecommendationsPanel";
@@ -176,6 +177,14 @@ export default function UserPage({ userRank }: UserPageProps) {
             </div>
           </div>
         </div>
+        {currentCourse && userData.submissions && (
+          <MonthlyRecap
+            key={currentCourse.courseId}
+            submissions={courseSubmissions}
+            name={userData.name}
+            course={currentCourse.courseName}
+          />
+        )}
         {currentCourse &&
           (userData.courses?.length === 1 ? (
             <span className="text-sm font-semibold text-muted-foreground wrap-anywhere">
