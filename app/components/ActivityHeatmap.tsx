@@ -1,3 +1,4 @@
+import StreakMonth from "./StreakMonth";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   autoUpdate,
@@ -65,13 +66,48 @@ function DayTooltip({
   );
 }
 
-export default function ActivityHeatmap({
-  submissions,
-  onDay,
-}: {
+type CalendarProps = {
   onDay: (date: string) => void;
   submissions: ActivitySubmission[];
-}) {
+};
+export default function ActivityHeatmap({ submissions, onDay }: CalendarProps) {
+  const [view, setView] = useState<"Month" | "Year">("Month");
+  return (
+    <section
+      aria-label="Practice calendar"
+      className="min-w-0 rounded-2xl border bg-card p-4 sm:p-6"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-xl font-bold">
+          <ActiveDaysIcon className="size-7" /> Practice calendar
+        </h2>
+        <div
+          className="flex rounded-xl bg-muted p-1"
+          role="group"
+          aria-label="Calendar view"
+        >
+          {(["Month", "Year"] as const).map((v) => (
+            <button
+              key={v}
+              onClick={() => setView(v)}
+              aria-pressed={view === v}
+              className="rounded-lg px-4 py-1.5 text-sm font-bold text-muted-foreground aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm"
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === "Month" ? (
+        <StreakMonth submissions={submissions} onDay={onDay} />
+      ) : (
+        <YearHeatmap submissions={submissions} onDay={onDay} />
+      )}
+    </section>
+  );
+}
+
+function YearHeatmap({ submissions, onDay }: CalendarProps) {
   const scroll = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState(364);
   const [anchor, setAnchor] = useState<HTMLButtonElement>();
@@ -114,20 +150,11 @@ export default function ActivityHeatmap({
   }, [activity]);
 
   return (
-    <section
-      aria-label="Practice calendar"
-      className="min-w-0 rounded-2xl border bg-card p-4 sm:p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-2 text-xl font-bold">
-          <ActiveDaysIcon className="size-7" /> Practice calendar
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          <strong className="text-foreground">{activity.activeDays}</strong>{" "}
-          active {activity.activeDays === 1 ? "day" : "days"} in the last 365
-          days
-        </p>
-      </div>
+    <>
+      <p className="mt-3 text-sm text-muted-foreground">
+        <strong className="text-foreground">{activity.activeDays}</strong>{" "}
+        active {activity.activeDays === 1 ? "day" : "days"} in the last 365 days
+      </p>
       <div className="mt-4 flex gap-2 text-xs text-muted-foreground">
         <div aria-hidden className="mt-6 mb-1 grid grid-rows-7 items-center">
           <span className="row-start-1">Mon</span>
@@ -220,6 +247,6 @@ export default function ActivityHeatmap({
         ))}{" "}
         4+ quizzes
       </div>
-    </section>
+    </>
   );
 }

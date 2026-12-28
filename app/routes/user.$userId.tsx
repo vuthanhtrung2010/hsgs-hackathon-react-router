@@ -1,3 +1,4 @@
+import TopicMastery, { type CourseProgress } from "~/components/TopicMastery";
 import { rememberProfile } from "~/lib/quick-search";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLoaderData } from "react-router";
@@ -23,6 +24,7 @@ import type { Route } from "./+types/user.$userId";
 import { Config } from "~/config";
 
 interface UserProfileLoaderData extends IUserData {
+  topicProgress: CourseProgress[];
   submissions: PracticeSubmission[] | null;
 }
 
@@ -58,10 +60,13 @@ export async function loader({ params }: Route.LoaderArgs) {
 
     const data = (await response.json()) as IUserData;
 
+    let topicProgress: CourseProgress[] = [];
     let submissions: PracticeSubmission[] | null = null;
     if (submissionsResponse && submissionsResponse.ok) {
       try {
         const subData = await submissionsResponse.json();
+        if (Array.isArray(subData?.topicProgress))
+          topicProgress = subData.topicProgress;
         if (Array.isArray(subData?.submissions)) {
           submissions = subData.submissions.map((s: PracticeSubmission) => ({
             id: s.id,
@@ -79,7 +84,7 @@ export async function loader({ params }: Route.LoaderArgs) {
       }
     }
 
-    return { ...data, submissions } as UserProfileLoaderData;
+    return { ...data, submissions, topicProgress } as UserProfileLoaderData;
   } catch (error) {
     console.error("Error fetching user data:", error);
     throw new Response("Not Found", { status: 404 });
@@ -152,6 +157,9 @@ export default function UserPage({ userRank }: UserPageProps) {
     return <NotFound />;
   }
 
+  const progress = userData.topicProgress.find(
+    (p) => String(p.courseId) === String(currentCourse?.courseId),
+  );
   const nextQuiz = currentCourse?.recommendations
     ?.filter((quiz) => quiz.canvasUrl && quiz.canvasUrl !== "#")
     .sort(
@@ -251,6 +259,13 @@ export default function UserPage({ userRank }: UserPageProps) {
         <>
           {userData.submissions && (
             <>
+              {progress && progress.total > 0 && (
+                <TopicMastery
+                  key={progress.courseId}
+                  userId={userData.id}
+                  progress={progress}
+                />
+              )}
               <LearningJourney
                 key={currentCourse.courseId}
                 submissions={courseSubmissions}

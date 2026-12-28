@@ -1,3 +1,4 @@
+import { LogoSeason } from "./Seasons";
 import QuickSearch from "./QuickSearch";
 import { Link, NavLink } from "react-router";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -34,13 +35,14 @@ export function Navbar() {
             className="flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
             aria-label="HSGS home"
           >
-            <span className="grid size-10 place-items-center rounded-[14px] bg-linear-to-br from-[#9776fe] to-[#5835c8] text-white shadow-[0_3px_0_#47249d] motion-safe:transition-transform motion-safe:hover:-rotate-6">
+            <span className="relative grid size-10 place-items-center rounded-[14px] bg-linear-to-br from-[#9776fe] to-[#5835c8] text-white shadow-[0_3px_0_#47249d] motion-safe:transition-transform motion-safe:hover:-rotate-6">
               <HugeiconsIcon
                 icon={BookOpen01Icon}
                 size={21}
                 strokeWidth={2}
                 aria-hidden="true"
               />
+              <LogoSeason />
             </span>
             <span className="text-xl font-extrabold tracking-tight">
               HSGS<span className="text-primary">.</span>

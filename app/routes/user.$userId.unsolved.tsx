@@ -64,8 +64,9 @@ interface CourseOption {
   name: string;
 }
 
-export async function loader({ params }: Route.LoaderArgs) {
+export async function loader({ params, request }: Route.LoaderArgs) {
   const { userId } = params;
+  const search = new URL(request.url).searchParams;
 
   const url = new URL(
     `/api/users/details/${userId}/unsolved`,
@@ -97,6 +98,8 @@ export async function loader({ params }: Route.LoaderArgs) {
   }
 
   return {
+    initialCourse: search.get("course") || "all",
+    initialTopic: search.get("topic"),
     unsolved: (responseData.unsolved ?? []) as UnsolvedExercise[],
     courses: (responseData.courses ?? []) as CourseOption[],
     solvedCount: (responseData.solvedCount ?? 0) as number,
@@ -120,17 +123,32 @@ export function meta({ params }: Route.MetaArgs): Route.MetaDescriptors {
 export default function UserUnsolvedRoute({
   loaderData,
 }: Route.ComponentProps) {
-  return <UnsolvedExercisesView key={loaderData.userId} {...loaderData} />;
+  return (
+    <UnsolvedExercisesView
+      key={JSON.stringify([
+        loaderData.userId,
+        loaderData.initialCourse,
+        loaderData.initialTopic,
+      ])}
+      {...loaderData}
+    />
+  );
 }
 
 function UnsolvedExercisesView({
+  initialCourse,
+  initialTopic,
   unsolved,
   courses,
   solvedCount,
   totalQuestions,
   userId,
 }: Route.ComponentProps["loaderData"]) {
-  const [filters, setFilters] = useState(defaultUnsolvedFilters);
+  const [filters, setFilters] = useState({
+    ...defaultUnsolvedFilters,
+    course: courses.some((c) => c.id === initialCourse) ? initialCourse : "all",
+    topics: initialTopic ? [initialTopic] : [],
+  });
   const [sortField, setSortField] = useState<SortField>("rating");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
   const [currentPage, setCurrentPage] = useState(1);
@@ -255,23 +273,38 @@ function UnsolvedExercisesView({
                 directly on the LMS.
               </p>
             </div>
-            {totalQuestions > 0 && (
-              <div className="flex items-center gap-4 rounded-xl border bg-card px-4 py-2.5 text-sm tabular-nums">
-                <div>
-                  <span className="text-muted-foreground">Remaining </span>
-                  <strong className="text-foreground">{unsolved.length}</strong>
-                </div>
-                <div className="h-4 w-px bg-border" aria-hidden="true" />
-                <div>
-                  <span className="text-muted-foreground">Completed </span>
-                  <strong className="text-foreground">
-                    {solvedCount} / {totalQuestions}
-                  </strong>{" "}
-                  <span className="text-xs text-muted-foreground">
-                    ({completionPct}%)
-                  </span>
-                </div>
+            {hasActiveFilters ? (
+              <div
+                role="status"
+                className="rounded-xl bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary wrap-anywhere"
+              >
+                {filteredExercises.length}{" "}
+                {filteredExercises.length === 1 ? "quiz" : "quizzes"} left
+                {filters.topics.length === 1
+                  ? " in " + filters.topics[0]
+                  : " with these filters"}
               </div>
+            ) : (
+              totalQuestions > 0 && (
+                <div className="flex items-center gap-4 rounded-xl border bg-card px-4 py-2.5 text-sm tabular-nums">
+                  <div>
+                    <span className="text-muted-foreground">Remaining </span>
+                    <strong className="text-foreground">
+                      {unsolved.length}
+                    </strong>
+                  </div>
+                  <div className="h-4 w-px bg-border" aria-hidden="true" />
+                  <div>
+                    <span className="text-muted-foreground">Completed </span>
+                    <strong className="text-foreground">
+                      {solvedCount} / {totalQuestions}
+                    </strong>{" "}
+                    <span className="text-xs text-muted-foreground">
+                      ({completionPct}%)
+                    </span>
+                  </div>
+                </div>
+              )
             )}
           </div>
         </div>
@@ -448,40 +481,42 @@ function UnsolvedExercisesView({
 
               {filters.topics.length > 0 && (
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-                  <div
-                    role="group"
-                    aria-label="Topic match mode"
-                    className="inline-flex shrink-0 rounded-full border border-border bg-muted/50 p-0.5"
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={filters.topicMode === "any"}
-                      onClick={() =>
-                        setFilters((prev) => ({ ...prev, topicMode: "any" }))
-                      }
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
-                        filters.topicMode === "any"
-                          ? "bg-background text-foreground shadow-xs"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
+                  {filters.topics.length > 1 && (
+                    <div
+                      role="group"
+                      aria-label="Topic match mode"
+                      className="inline-flex shrink-0 rounded-full border border-border bg-muted/50 p-0.5"
                     >
-                      Any (OR)
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={filters.topicMode === "all"}
-                      onClick={() =>
-                        setFilters((prev) => ({ ...prev, topicMode: "all" }))
-                      }
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
-                        filters.topicMode === "all"
-                          ? "bg-background text-foreground shadow-xs"
-                          : "text-muted-foreground hover:text-foreground"
-                      }`}
-                    >
-                      All (AND)
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        aria-pressed={filters.topicMode === "any"}
+                        onClick={() =>
+                          setFilters((prev) => ({ ...prev, topicMode: "any" }))
+                        }
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                          filters.topicMode === "any"
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        Any (OR)
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={filters.topicMode === "all"}
+                        onClick={() =>
+                          setFilters((prev) => ({ ...prev, topicMode: "all" }))
+                        }
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors ${
+                          filters.topicMode === "all"
+                            ? "bg-background text-foreground shadow-xs"
+                            : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        All (AND)
+                      </button>
+                    </div>
+                  )}
                   {filters.topics.map((topic) => (
                     <button
                       key={topic}

@@ -1,3 +1,4 @@
+import { SeasonalDecor } from "./components/Seasons";
 import NotFound from "./components/NotFound";
 import {
   isRouteErrorResponse,
@@ -35,7 +36,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             enableSystem
             disableTransitionOnChange
           >
-            <div className="flex flex-col min-h-screen pb-[var(--mobile-nav-height)]">
+            <div className="isolate flex flex-col min-h-screen pb-[var(--mobile-nav-height)]">
+              <SeasonalDecor />
               <Navbar />
               <main className="flex-1">{children}</main>
               <Footer />
