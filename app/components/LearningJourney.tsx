@@ -147,10 +147,10 @@ function DayDetails({
         </div>
       </div>
       {earned.length > 0 && (
-        <div className="relative overflow-hidden grid gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3">
+        <div className="relative grid gap-3 rounded-xl border border-primary/15 bg-primary/5 p-3">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 hidden motion-safe:block"
+            className="pointer-events-none absolute inset-0 hidden overflow-clip rounded-xl motion-safe:block"
           >
             {Array.from({ length: 20 }, (_, i) => (
               <i

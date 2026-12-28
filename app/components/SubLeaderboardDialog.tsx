@@ -229,9 +229,9 @@ export default function SubLeaderboardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col p-6 overflow-hidden">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto p-4 sm:max-w-2xl sm:p-6">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle className="pr-6">
             {mode === "create"
               ? "Create Sub-Leaderboard"
               : "Edit Sub-Leaderboard"}
@@ -245,7 +245,7 @@ export default function SubLeaderboardDialog({
 
         <form
           onSubmit={handleSubmit}
-          className="flex flex-col flex-1 overflow-hidden space-y-4"
+          className="min-w-0 space-y-4"
         >
           {error && (
             <Alert variant="destructive">
@@ -268,8 +268,8 @@ export default function SubLeaderboardDialog({
           </div>
 
           {/* Members Selection Section */}
-          <div className="flex-1 flex flex-col min-h-0 space-y-2">
-            <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between">
               <Label className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-muted-foreground" />
                 <span>Selected Members ({selectedStudentIds.length})</span>
@@ -303,7 +303,7 @@ export default function SubLeaderboardDialog({
                     <Badge
                       key={studentId}
                       variant="secondary"
-                      className="pl-2.5 pr-1 py-1 gap-1 flex items-center text-xs"
+                      className="max-w-full pl-2.5 pr-1 py-1 gap-1 flex items-center text-xs"
                     >
                       <span className="truncate max-w-[200px]" title={displayName}>
                         {displayName}
@@ -324,8 +324,10 @@ export default function SubLeaderboardDialog({
 
             {/* Member Selection Tabs */}
             <Tabs defaultValue="search" className="flex-1 flex flex-col min-h-0 mt-2">
-              <TabsList className="grid grid-cols-2">
-                <TabsTrigger value="search">Search Enrolled Students</TabsTrigger>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="search">
+                  Search<span className="hidden sm:inline">Enrolled Students</span>
+                </TabsTrigger>
                 <TabsTrigger value="bulk">Bulk Paste IDs</TabsTrigger>
               </TabsList>
 
@@ -344,7 +346,7 @@ export default function SubLeaderboardDialog({
                   />
                 </div>
 
-                <div className="flex-1 min-h-[140px] max-h-[200px] overflow-y-auto border rounded-md divide-y divide-border">
+                <div className="min-h-[140px] max-h-[200px] overflow-y-auto border rounded-md divide-y divide-border">
                   {loadingCandidates ? (
                     <Loading label="Loading course students..."/>
                   ) : filteredCandidates.length === 0 ? (
