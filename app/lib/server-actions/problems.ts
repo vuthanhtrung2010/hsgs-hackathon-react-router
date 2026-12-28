@@ -28,6 +28,7 @@ export interface Problem {
   course: Course;
   type: string[]; // Array of problem types (can be any strings from quiz titles)
   rating: number;
+  difficultyDelta?: number | null;
 }
 
 export async function getProblems(): Promise<Problem[]> {

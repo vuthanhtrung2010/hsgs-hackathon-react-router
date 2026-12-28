@@ -6,6 +6,7 @@ import BookmarkIcon from "@hugeicons/core-free-icons/Bookmark02Icon";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { Link } from "react-router";
 import {
+  CircleHelp,
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
@@ -34,7 +35,7 @@ import { Button } from "~/components/ui/button";
 import LibraryArt, { BooksIcon, MysteryIcon } from "~/components/LibraryArt";
 import { PeakDayIcon, QuizzesIcon } from "~/components/ActivityStatIcons";
 import StreakFlame from "~/components/StreakFlame";
-import { problemLevel } from "~/lib/problem-level";
+import { compareDifficulty, problemLevel } from "~/lib/problem-level";
 import {
   Popover,
   PopoverContent,
@@ -50,19 +51,48 @@ import {
 } from "~/components/ui/command";
 import { type Problem } from "~/lib/server-actions/problems";
 import { matchesTopics, type TopicMatchMode } from "~/lib/unsolved-filters";
-import RatingDisplay from "~/components/RatingDisplay";
+
 import CourseSelector from "~/components/CourseSelector";
-import "~/styles/rating.css";
+
 import type { Route } from "./+types/problems";
 import { Config } from "~/config";
 
 const levels = [
-  ["All levels", "Every rating", BooksIcon],
-  ["Warm-up", "Below 1300", QuizzesIcon],
-  ["Practice", "1300–1899", PeakDayIcon],
-  ["Challenge", "1900+", StreakFlame],
-  ["Unrated", "No rating yet", MysteryIcon],
+  ["All levels", BooksIcon],
+  ["Warm-up", QuizzesIcon],
+  ["Practice", PeakDayIcon],
+  ["Challenge", StreakFlame],
+  ["Unrated", MysteryIcon],
 ] as const;
+
+const badges = {
+  "Warm-up": "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  Practice: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+  Challenge: "bg-orange-500/10 text-orange-700 dark:text-orange-300",
+  Unrated: "bg-muted text-muted-foreground",
+};
+
+function DifficultyBadge({ problem }: { problem: Problem }) {
+  const label = problemLevel(problem.difficultyDelta);
+  const strength = { "Warm-up": 1, Practice: 2, Challenge: 3, Unrated: 0 }[
+    label
+  ];
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${badges[label]}`}
+    >
+      <span aria-hidden className="flex items-end gap-0.5">
+        {["h-1.5", "h-2.5", "h-3.5"].map((height, i) => (
+          <span
+            key={height}
+            className={`w-1 rounded-full bg-current ${height} ${strength > i ? "" : "opacity-25"}`}
+          />
+        ))}
+      </span>
+      {label}
+    </span>
+  );
+}
 
 const topicIcons: Record<string, typeof Tag> = {
   reading: BookOpen,
@@ -79,7 +109,7 @@ const topicIcons: Record<string, typeof Tag> = {
 
 const PROBLEMS_PER_PAGE = 25;
 
-type SortField = "name" | "rating" | "course";
+type SortField = "name" | "difficulty" | "course";
 type SortOrder = "asc" | "desc" | null;
 
 export async function loader({}: Route.LoaderArgs): Promise<{
@@ -141,7 +171,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
     />
   );
   const [currentPage, setCurrentPage] = useState(1);
-  const [sortField, setSortField] = useState<SortField>("rating");
+  const [sortField, setSortField] = useState<SortField>("difficulty");
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [selectedCourseId, setSelectedCourseId] = useState("all");
   const [selectedProblemTypes, setSelectedProblemTypes] = useState<string[]>(
@@ -199,11 +229,12 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                 : bValue.localeCompare(aValue);
             }
             break;
-          case "rating":
-            aValue = a.rating;
-            bValue = b.rating;
-            const ratingComparison = (aValue as number) - (bValue as number);
-            return sortOrder === "asc" ? ratingComparison : -ratingComparison;
+          case "difficulty":
+            return compareDifficulty(
+              a.difficultyDelta,
+              b.difficultyDelta,
+              sortOrder,
+            );
           case "course":
             aValue = a.course.name;
             bValue = b.course.name;
@@ -224,12 +255,8 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
   );
 
   // Derive results during render so server-rendered pages show real data immediately.
-  const filteredProblems = useMemo(() => {
-    let filtered =
-      level === "All levels"
-        ? problems
-        : problems.filter((problem) => problemLevel(problem.rating) === level);
-
+  const matchingProblems = useMemo(() => {
+    let filtered = problems;
     if (onlySaved) filtered = filtered.filter((p) => saved.has(problemKey(p)));
     // Filter by search term
     if (searchTerm) {
@@ -253,20 +280,40 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
       );
     }
 
-    return sortProblems(filtered);
+    return filtered;
   }, [
     searchTerm,
     onlySaved,
     saved,
-    level,
     problems,
-    sortField,
-    sortOrder,
     selectedCourseId,
     selectedProblemTypes,
     topicMatchMode,
-    sortProblems,
   ]);
+
+  const counts = useMemo(() => {
+    const totals = {
+      "All levels": matchingProblems.length,
+      "Warm-up": 0,
+      Practice: 0,
+      Challenge: 0,
+      Unrated: 0,
+    };
+    for (const p of matchingProblems) totals[problemLevel(p.difficultyDelta)]++;
+    return totals;
+  }, [matchingProblems]);
+
+  const filteredProblems = useMemo(
+    () =>
+      sortProblems(
+        level === "All levels"
+          ? matchingProblems
+          : matchingProblems.filter(
+              (p) => problemLevel(p.difficultyDelta) === level,
+            ),
+      ),
+    [level, matchingProblems, sortProblems],
+  );
 
   useEffect(() => {
     setCurrentPage(1);
@@ -348,7 +395,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
             Problem library
           </h1>
           <p className="mt-2 text-sm text-[#564584] dark:text-violet-100">
-            Pick a level or draw a quiz from the results.
+            Choose a difficulty or let the fox pick a quiz.
           </p>
           <Button
             onClick={surprise}
@@ -368,7 +415,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
           <PeakDayIcon className="size-9 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-xs text-muted-foreground wrap-anywhere">
-              {pick.course.name} · {problemLevel(pick.rating)}
+              {pick.course.name} · {problemLevel(pick.difficultyDelta)}
             </p>
             <a
               href={pick.course.canvasUrl}
@@ -389,23 +436,55 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
           </Button>
         </div>
       )}
+      <div className="mt-5 mb-3 flex items-center justify-between">
+        <h2 className="font-bold">Difficulty</h2>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button className="inline-flex items-center gap-1.5 py-1 text-xs font-medium text-muted-foreground hover:text-primary">
+              <CircleHelp className="size-4" />
+              How it works
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            className="max-w-[calc(100vw-2rem)] space-y-2 text-sm leading-relaxed"
+          >
+            <h3 className="font-bold">How difficult is a quiz?</h3>
+            <p>
+              We compare first scores with each learner’s average on at least
+              three other quizzes in the same course.
+            </p>
+            <p>
+              A gap of 5 percentage points or more above average means{" "}
+              <strong>Warm-up</strong>. The same gap below average means{" "}
+              <strong>Challenge</strong>. Scores in between mean{" "}
+              <strong>Practice</strong>.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              We need five learners to rate a quiz. Three neutral scores soften
+              the effect of small samples.
+            </p>
+          </PopoverContent>
+        </Popover>
+      </div>
       <div
         role="group"
         aria-label="Difficulty"
-        className="my-5 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3"
+        className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3"
       >
-        {levels.map(([name, description, Icon]) => (
+        {levels.map(([name, Icon]) => (
           <button
             key={name}
+            disabled={!counts[name] && name !== "All levels" && level !== name}
             aria-pressed={level === name}
             onClick={() => setLevel(name)}
-            className="flex items-center gap-2 rounded-2xl border bg-card p-2 min-[360px]:p-3 text-left first:col-span-2 hover:border-primary/60 aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:ring-1 aria-pressed:ring-primary sm:first:col-span-1 sm:flex-col sm:text-center lg:flex-row lg:gap-3 lg:p-4 lg:text-left"
+            className="flex items-center gap-2 rounded-2xl border bg-card p-2 min-[360px]:p-3 text-left first:col-span-2 disabled:opacity-50 enabled:hover:border-primary/60 aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:ring-1 aria-pressed:ring-primary sm:first:col-span-1 sm:flex-col sm:text-center lg:flex-row lg:gap-3 lg:p-4 lg:text-left"
           >
             <Icon className="size-6 min-[360px]:size-8 shrink-0 lg:size-10" />
             <span className="text-sm font-bold">
               {name}
               <span className="block text-xs font-normal text-muted-foreground">
-                {description}
+                {counts[name]} {counts[name] === 1 ? "quiz" : "quizzes"}
               </span>
             </span>
           </button>
@@ -663,17 +742,19 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                 <p className="px-3 py-2 text-xs text-muted-foreground">
                   Sort problems by
                 </p>
-                {(["name", "rating", "course"] as SortField[]).map((field) => (
-                  <Button
-                    key={field}
-                    variant="ghost"
-                    onClick={() => handleSort(field)}
-                    className="w-full justify-between capitalize"
-                  >
-                    {field}
-                    {getSortIcon(field)}
-                  </Button>
-                ))}
+                {(["name", "difficulty", "course"] as SortField[]).map(
+                  (field) => (
+                    <Button
+                      key={field}
+                      variant="ghost"
+                      onClick={() => handleSort(field)}
+                      className="w-full justify-between capitalize"
+                    >
+                      {field}
+                      {getSortIcon(field)}
+                    </Button>
+                  ),
+                )}
               </PopoverContent>
             </Popover>
           </div>
@@ -718,12 +799,12 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                         {
                           field: "name",
                           label: "Problem",
-                          className: "w-[40%]",
+                          className: "w-[35%]",
                         },
                         {
-                          field: "rating",
-                          label: "Rating",
-                          className: "w-[14%]",
+                          field: "difficulty",
+                          label: "Difficulty",
+                          className: "w-[19%]",
                         },
                         { field: null, label: "Topics", className: "w-[23%]" },
                         {
@@ -784,16 +865,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                       </td>
                       <td className="px-5 py-4 align-middle tabular-nums">
                         <div className="flex items-center">
-                          {problem.rating === 0 || problem.rating === 1500 ? (
-                            <span className="text-xs text-muted-foreground">
-                              Unrated
-                            </span>
-                          ) : (
-                            <RatingDisplay
-                              rating={Math.round(problem.rating)}
-                              showIcon
-                            />
-                          )}
+                          <DifficultyBadge problem={problem} />
                         </div>
                       </td>
                       <td className="px-5 py-4 align-middle">
@@ -822,14 +894,7 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                       {problem.name}
                     </Link>
                     <span className="shrink-0 pt-0.5 text-xs tabular-nums">
-                      {problem.rating === 0 || problem.rating === 1500 ? (
-                        <span className="text-muted-foreground">Unrated</span>
-                      ) : (
-                        <RatingDisplay
-                          rating={Math.round(problem.rating)}
-                          showIcon
-                        />
-                      )}
+                      <DifficultyBadge problem={problem} />
                     </span>
                   </div>
                   <p className="mt-1.5 break-words text-xs leading-relaxed text-muted-foreground">

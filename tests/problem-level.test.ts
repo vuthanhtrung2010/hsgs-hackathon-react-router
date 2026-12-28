@@ -1,13 +1,25 @@
 import { expect, test } from "bun:test";
-import { problemLevel } from "../app/lib/problem-level";
+import { compareDifficulty, problemLevel } from "../app/lib/problem-level";
 
-test("library separates unrated quizzes from difficulty bands", () => {
-  expect([0, 1299, 1300, 1500, 1899, 1900].map(problemLevel)).toEqual([
-    "Unrated",
-    "Warm-up",
-    "Practice",
-    "Unrated",
-    "Practice",
-    "Challenge",
-  ]);
+test("difficulty uses the signed score gap, including typical scores and missing data", () => {
+  expect([-5, -4.9, 0, 4.9, 5, null, undefined, NaN].map(problemLevel)).toEqual(
+    [
+      "Warm-up",
+      "Practice",
+      "Practice",
+      "Practice",
+      "Challenge",
+      "Unrated",
+      "Unrated",
+      "Unrated",
+    ],
+  );
+});
+
+test("difficulty sorts unrated problems last in both directions", () => {
+  for (const order of ["asc", "desc"] as const) {
+    expect(
+      [null, 7, 0, -6].sort((a, b) => compareDifficulty(a, b, order)),
+    ).toEqual(order === "asc" ? [-6, 0, 7, null] : [7, 0, -6, null]);
+  }
 });
