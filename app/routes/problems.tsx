@@ -1,3 +1,4 @@
+import QuestionCount from "~/components/QuestionCount";
 import { Bookmark, useBookmarks } from "~/components/Bookmarks";
 import Mascot from "~/components/Mascot";
 import { problemKey, searchTerms } from "~/lib/quick-search";
@@ -414,8 +415,11 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
         >
           <PeakDayIcon className="size-9 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-muted-foreground wrap-anywhere">
-              {pick.course.name} · {problemLevel(pick.difficultyDelta)}
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground wrap-anywhere">
+              <span>
+                {pick.course.name} · {problemLevel(pick.difficultyDelta)}
+              </span>
+              <QuestionCount count={pick.questionCount} />
             </p>
             <a
               href={pick.course.canvasUrl}
@@ -851,16 +855,19 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                       <td className="px-5 py-4 align-middle">
                         <div className="flex items-center gap-2">
                           {bookmark(problem)}
-                          <Link
-                            to={problem.course.canvasUrl}
-                            className="inline-flex items-center gap-2 break-words font-semibold leading-relaxed text-foreground hover:text-primary hover:underline [overflow-wrap:anywhere]"
-                          >
-                            {problem.name}
-                            <ExternalLink
-                              className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
-                              aria-hidden="true"
-                            />
-                          </Link>
+                          <div className="flex min-w-0 flex-col items-start gap-1">
+                            <Link
+                              to={problem.course.canvasUrl}
+                              className="inline-flex items-center gap-2 break-words font-semibold leading-relaxed text-foreground hover:text-primary hover:underline [overflow-wrap:anywhere]"
+                            >
+                              {problem.name}
+                              <ExternalLink
+                                className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary"
+                                aria-hidden="true"
+                              />
+                            </Link>
+                            <QuestionCount count={problem.questionCount} />
+                          </div>
                         </div>
                       </td>
                       <td className="px-5 py-4 align-middle tabular-nums">
@@ -897,8 +904,9 @@ export default function Problems({ loaderData }: Route.ComponentProps) {
                       <DifficultyBadge problem={problem} />
                     </span>
                   </div>
-                  <p className="mt-1.5 break-words text-xs leading-relaxed text-muted-foreground">
-                    {problem.course.name}
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs leading-relaxed text-muted-foreground">
+                    <QuestionCount count={problem.questionCount} />
+                    <span className="wrap-anywhere">{problem.course.name}</span>
                   </p>
                   {problem.type.length > 0 && (
                     <div className="mt-3">{typeBadges(problem)}</div>

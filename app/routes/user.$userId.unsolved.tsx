@@ -1,3 +1,4 @@
+import QuestionCount from "~/components/QuestionCount";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { data } from "react-router";
 import {
@@ -51,6 +52,7 @@ interface UnsolvedExercise {
   id: number;
   quizId: string;
   quizName: string;
+  questionCount?: number | null;
   courseId: string;
   courseName: string;
   types: string[];
@@ -676,8 +678,9 @@ function UnsolvedExercisesView({
                           >
                             {exercise.quizName}
                           </a>
-                          <div className="text-sm text-muted-foreground">
-                            Quiz ID: {exercise.quizId}
+                          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                            <QuestionCount count={exercise.questionCount} />
+                            <span>Quiz ID: {exercise.quizId}</span>
                           </div>
                         </td>
                         <td className="py-3 px-4 max-lg:col-span-2 text-sm text-muted-foreground wrap-anywhere">
