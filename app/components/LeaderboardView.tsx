@@ -171,9 +171,16 @@ export default function LeaderboardView({
       />
     );
   };
+  const boardCourseId = users[0]?.course?.courseId;
+  const studentLink = (id: number | string, courseId?: number | string) => {
+    const cid = courseId ?? boardCourseId;
+    return cid !== undefined && cid !== null && String(cid) !== ""
+      ? `/user/${id}?courseId=${encodeURIComponent(String(cid))}`
+      : `/user/${id}`;
+  };
   const student = (user: LeaderboardUser) => (
     <Link
-      to={`/user/${user.id}`}
+      to={studentLink(user.id, user.course?.courseId)}
       title={getRatingTitle(
         Math.round(user.course?.rating ?? 1500),
         ratingThresholds,
@@ -606,7 +613,7 @@ export default function LeaderboardView({
                     <QuizzesIcon className="mt-1 size-6 shrink-0" />
                     <div className="min-w-0">
                       <Link
-                        to={`/user/${submission.userId}`}
+                        to={studentLink(submission.userId)}
                         className="inline-flex max-w-full items-center break-words text-sm font-medium hover:text-primary hover:underline [overflow-wrap:anywhere]"
                       >
                         {submission.userName}

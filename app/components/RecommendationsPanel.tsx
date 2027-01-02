@@ -12,6 +12,7 @@ interface RecommendationsProps {
   recommendations?: Recommendations[];
   userRating: number;
   courseId: string;
+  courseName?: string;
   thresholds?: RatingThresholds;
 }
 
@@ -19,16 +20,22 @@ export default function RecommendationsPanel({
   recommendations,
   userRating,
   courseId,
+  courseName,
   thresholds,
 }: RecommendationsProps) {
   if (!recommendations || recommendations.length === 0) {
     return (
       <div className="bg-card border rounded-2xl p-4 sm:p-6 h-fit">
-        <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+        <h2 className="text-xl font-bold flex items-center gap-2">
           <FontAwesomeIcon icon={faLightbulb} className="text-yellow-500" />
           Recommendations
         </h2>
-        <div className="text-center py-8">
+        {courseName && (
+          <p className="text-xs text-muted-foreground mt-1 mb-4">
+            {courseName}
+          </p>
+        )}
+        <div className={`text-center py-8 ${courseName ? "" : "mt-4"}`}>
           <p className="text-muted-foreground">
             No recommendations available yet.
           </p>
@@ -44,10 +51,15 @@ export default function RecommendationsPanel({
 
   return (
     <div className="bg-card border rounded-2xl p-4 sm:p-6 h-fit">
-      <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-        <FontAwesomeIcon icon={faLightbulb} className="text-yellow-500" />
-        Recommended Problems
-      </h2>
+      <div className="mb-4">
+        <h2 className="text-xl font-bold flex items-center gap-2">
+          <FontAwesomeIcon icon={faLightbulb} className="text-yellow-500" />
+          Recommended Problems
+        </h2>
+        {courseName && (
+          <p className="text-xs text-muted-foreground mt-1">{courseName}</p>
+        )}
+      </div>
 
       <div className="space-y-3">
         {sortedRecommendations.map((rec) => {

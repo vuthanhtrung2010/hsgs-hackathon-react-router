@@ -8,6 +8,7 @@ export interface LeaderboardUser {
   name: string;
   shortName: string;
   course: {
+    courseId?: number | string;
     courseName: string;
     rating: number;
     quizzesCompleted: number;

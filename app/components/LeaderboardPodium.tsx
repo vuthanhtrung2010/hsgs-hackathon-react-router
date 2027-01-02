@@ -58,7 +58,12 @@ export default function LeaderboardPodium({
             className={`w-1/3 min-w-0 ${place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3"}`}
           >
             <Link
-              to={`/user/${user.id}`}
+              to={
+                user.course?.courseId !== undefined &&
+                user.course?.courseId !== null
+                  ? `/user/${user.id}?courseId=${encodeURIComponent(String(user.course.courseId))}`
+                  : `/user/${user.id}`
+              }
               title={user.name}
               className="group block rounded-t-2xl focus-visible:outline-2 focus-visible:outline-primary"
             >

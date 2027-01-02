@@ -1,7 +1,8 @@
 import TopicMastery, { type CourseProgress } from "~/components/TopicMastery";
 import { rememberProfile } from "~/lib/quick-search";
-import { useEffect, useMemo, useState } from "react";
-import { Link, useLoaderData } from "react-router";
+import { useEffect, useMemo } from "react";
+import { Link, useLoaderData, useSearchParams } from "react-router";
+import { BookOpen } from "lucide-react";
 import type { IUserData } from "~/lib/server-actions/users";
 import LearningJourney, {
   type PracticeSubmission,
@@ -127,7 +128,19 @@ interface UserPageProps {
 
 export default function UserPage({ userRank }: UserPageProps) {
   const userData = useLoaderData<UserProfileLoaderData>();
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCourseId = searchParams.get("courseId") || "";
+
+  const handleCourseChange = (courseId: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("courseId", courseId);
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
   useEffect(() => {
     if (userData.id && userData.name)
@@ -208,6 +221,12 @@ export default function UserPage({ userRank }: UserPageProps) {
                 </span>
               )}
               {userRank && <span>Rank #{userRank}</span>}
+              {currentCourse && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+                  <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Viewing in: {currentCourse.courseName}</span>
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -230,7 +249,7 @@ export default function UserPage({ userRank }: UserPageProps) {
           ) : (
             <CourseSelector
               selectedCourseId={String(currentCourse.courseId)}
-              onCourseChange={setSelectedCourseId}
+              onCourseChange={handleCourseChange}
               className="w-full sm:w-64 bg-card"
               courses={userData.courses?.map((course) => ({
                 id: String(course.courseId),
@@ -283,6 +302,7 @@ export default function UserPage({ userRank }: UserPageProps) {
               recommendations={currentCourse.recommendations}
               userRating={userData.rating}
               courseId={currentCourse.courseId}
+              courseName={currentCourse.courseName}
             />
           </div>
           <section className="bg-card border rounded-2xl p-4 sm:p-6 min-w-0">
