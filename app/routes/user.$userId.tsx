@@ -1,8 +1,9 @@
 import TopicMastery, { type CourseProgress } from "~/components/TopicMastery";
 import { rememberProfile } from "~/lib/quick-search";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router";
-import { BookOpen } from "lucide-react";
+import { ArrowLeft, BookOpen } from "lucide-react";
+import { Button } from "~/components/ui/button";
 import type { IUserData } from "~/lib/server-actions/users";
 import LearningJourney, {
   type PracticeSubmission,
@@ -126,10 +127,33 @@ interface UserPageProps {
   userRank?: number;
 }
 
+function isSafeLeaderboardPath(path: string | null): path is string {
+  return Boolean(path && path.startsWith("/ranking/") && !path.startsWith("//"));
+}
+
 export default function UserPage({ userRank }: UserPageProps) {
   const userData = useLoaderData<UserProfileLoaderData>();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCourseId = searchParams.get("courseId") || "";
+  const rawFrom = searchParams.get("from");
+  const fromParam = isSafeLeaderboardPath(rawFrom) ? rawFrom : null;
+  const [savedLeaderboard, setSavedLeaderboard] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      if (fromParam) {
+        sessionStorage.setItem("lastLeaderboardPath", fromParam);
+        setSavedLeaderboard(fromParam);
+      } else {
+        const stored = sessionStorage.getItem("lastLeaderboardPath");
+        if (isSafeLeaderboardPath(stored)) {
+          setSavedLeaderboard(stored);
+        }
+      }
+    } catch {}
+  }, [fromParam]);
+
+  const leaderboardHref = fromParam || savedLeaderboard;
 
   const handleCourseChange = (courseId: string) => {
     setSearchParams(
@@ -186,6 +210,16 @@ export default function UserPage({ userRank }: UserPageProps) {
       style={profile.style}
       className="[--primary:var(--profile-accent)] dark:[--primary:var(--profile-light)] max-w-6xl mx-auto space-y-5 px-4 py-6 sm:py-8"
     >
+      {leaderboardHref && (
+        <div>
+          <Button asChild variant="outline" size="sm" className="gap-1.5 bg-card">
+            <Link to={leaderboardHref}>
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Back to leaderboard
+            </Link>
+          </Button>
+        </div>
+      )}
       <header className="flex flex-wrap items-center gap-4 sm:gap-5">
         <div className="flex items-center gap-4 min-w-0 flex-1 basis-60">
           {userData.avatarURL ? (

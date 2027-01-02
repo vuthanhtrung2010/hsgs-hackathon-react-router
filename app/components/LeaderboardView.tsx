@@ -1,6 +1,6 @@
 import Mascot from "./Mascot";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import {
   Trophy,
   Users,
@@ -111,6 +111,14 @@ export default function LeaderboardView({
   const [sortOrder, setSortOrder] = useState<SortOrder>("desc");
   const [announcementIndex, setAnnouncementIndex] = useState(0);
   const [search, setSearch] = useState("");
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname.startsWith("/ranking/")) {
+      try {
+        sessionStorage.setItem("lastLeaderboardPath", pathname);
+      } catch {}
+    }
+  }, [pathname]);
   const ranked = useMemo(
     () => rankLeaderboardUsers(users, sortField, sortOrder),
     [users, sortField, sortOrder],
@@ -173,10 +181,16 @@ export default function LeaderboardView({
   };
   const boardCourseId = users[0]?.course?.courseId;
   const studentLink = (id: number | string, courseId?: number | string) => {
+    const params = new URLSearchParams();
     const cid = courseId ?? boardCourseId;
-    return cid !== undefined && cid !== null && String(cid) !== ""
-      ? `/user/${id}?courseId=${encodeURIComponent(String(cid))}`
-      : `/user/${id}`;
+    if (cid !== undefined && cid !== null && String(cid) !== "") {
+      params.set("courseId", String(cid));
+    }
+    if (pathname.startsWith("/ranking/")) {
+      params.set("from", pathname);
+    }
+    const qs = params.toString();
+    return qs ? `/user/${id}?${qs}` : `/user/${id}`;
   };
   const student = (user: LeaderboardUser) => (
     <Link

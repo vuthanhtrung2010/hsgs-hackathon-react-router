@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import Mascot from "./Mascot";
 import type { LeaderboardUser, SortField } from "~/lib/leaderboard-utils";
 
@@ -44,6 +44,18 @@ export default function LeaderboardPodium({
   leaders: LeaderboardUser[];
   field: SortField;
 }) {
+  const { pathname } = useLocation();
+  const buildUserLink = (user: LeaderboardUser) => {
+    const params = new URLSearchParams();
+    if (user.course?.courseId !== undefined && user.course?.courseId !== null) {
+      params.set("courseId", String(user.course.courseId));
+    }
+    if (pathname.startsWith("/ranking/")) {
+      params.set("from", pathname);
+    }
+    const qs = params.toString();
+    return qs ? `/user/${user.id}?${qs}` : `/user/${user.id}`;
+  };
   return (
     <ol
       aria-label="First three students in the current sort order"
@@ -58,12 +70,7 @@ export default function LeaderboardPodium({
             className={`w-1/3 min-w-0 ${place === 1 ? "order-2" : place === 2 ? "order-1" : "order-3"}`}
           >
             <Link
-              to={
-                user.course?.courseId !== undefined &&
-                user.course?.courseId !== null
-                  ? `/user/${user.id}?courseId=${encodeURIComponent(String(user.course.courseId))}`
-                  : `/user/${user.id}`
-              }
+              to={buildUserLink(user)}
               title={user.name}
               className="group block rounded-t-2xl focus-visible:outline-2 focus-visible:outline-primary"
             >
